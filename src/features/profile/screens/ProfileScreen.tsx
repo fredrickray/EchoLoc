@@ -4,6 +4,11 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Svg, { Circle, Line, Path, Polygon, Rect } from 'react-native-svg';
 
 import { getErrorMessage } from '@/core/api/getErrorMessage';
+import { authApi } from '@/core/api/endpoints/auth.api';
+import { storageKeys } from '@/core/constants/storageKeys';
+import { realtimeClient } from '@/core/realtime/realtimeClient';
+import { useSessionStore } from '@/core/session/sessionStore';
+import { secureStorage } from '@/core/storage/secureStorage';
 import { colors, radii, spacing } from '@/core/theme';
 import { useProfileStore } from '@/features/profile/store/profileStore';
 import { useSharingStore } from '@/features/sharing/store/sharingStore';
@@ -68,6 +73,33 @@ export function ProfileScreen({ navigation }: Props) {
   const isSharing = useSharingStore((s) => s.isSharing);
   const groupName = useSharingStore((s) => s.groupName);
   const stopSharing = useSharingStore((s) => s.stopSharing);
+  const clearSession = useSessionStore((s) => s.clearSession);
+
+  const handleLogout = () => {
+    Alert.alert('Log out?', 'You will need to sign in again to use EchoLoc.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Log out',
+        style: 'destructive',
+        onPress: () => {
+          void (async () => {
+            try {
+              const refreshToken = await secureStorage.get(
+                storageKeys.refreshToken,
+              );
+              await authApi
+                .logout(refreshToken ?? undefined)
+                .catch(() => undefined);
+            } finally {
+              realtimeClient.disconnect();
+              await clearSession();
+              navigation.reset({ index: 0, routes: [{ name: 'SignIn' }] });
+            }
+          })();
+        },
+      },
+    ]);
+  };
 
   const handleStopAll = () => {
     Alert.alert('Stop all sharing?', 'You will no longer be visible to any group.', [
@@ -223,6 +255,7 @@ export function ProfileScreen({ navigation }: Props) {
         </View>
 
         <Button label="⊗ Stop All Sharing" variant="danger" onPress={handleStopAll} />
+        <Button label="Log out" variant="secondary" onPress={handleLogout} />
         <Text variant="caption" color="muted" style={styles.footer}>
           EchoLoc v1.0 · Privacy Policy · Terms
         </Text>

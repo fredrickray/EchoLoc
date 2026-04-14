@@ -14,6 +14,7 @@ export function mapMemberDto(
     initials: dto.initials,
     avatarBg: dto.avatarBg,
     avatarColor: dto.avatarColor,
+    avatarUrl: dto.avatarUrl ?? null,
     status: dto.status,
     locationLabel: dto.locationLabel,
     lastSeen: dto.lastSeen,
