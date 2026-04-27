@@ -33,14 +33,25 @@ export function MapBottomSheet({ onMemberPress }: Props) {
   const groups = useGroupsListStore((s) => s.groups);
   const activityFeed = useGroupsListStore((s) => s.activityFeed);
   const selectedGroupId = useGroupsListStore((s) => s.selectedGroupId);
+  const setSelectedGroupId = useGroupsListStore((s) => s.setSelectedGroupId);
   const membersByGroup = useGroupsListStore((s) => s.membersByGroup);
   const unreadByGroup = useChatStore((s) => s.unreadByGroup);
 
   const snapPoints = useMemo(() => ['32%', '55%', '88%'], []);
+  const selectedGroup = groups.find((g) => g.id === selectedGroupId) ?? null;
+  const groupTabLabel = selectedGroup?.name ?? 'Group';
   const groupMembers = selectedGroupId
     ? (membersByGroup[selectedGroupId] ?? [])
     : [];
   const activeMembers = groupMembers.filter((m) => m.status === 'active');
+
+  const selectGroup = useCallback(
+    (groupId: string) => {
+      setSelectedGroupId(groupId);
+      setActiveTab('group');
+    },
+    [setSelectedGroupId],
+  );
 
   const renderContent = useCallback(() => {
     if (activeTab === 'groups') {
@@ -59,7 +70,10 @@ export function MapBottomSheet({ onMemberPress }: Props) {
         <View key={g.id} style={styles.groupRow}>
           <Pressable
             style={styles.groupRowMain}
-            onPress={() => navigation.navigate('GroupDetail', { groupId: g.id })}
+            onPress={() => selectGroup(g.id)}
+            onLongPress={() =>
+              navigation.navigate('GroupDetail', { groupId: g.id })
+            }
           >
             <Text style={styles.groupEmoji}>{g.emoji}</Text>
             <View style={styles.groupMeta}>
@@ -101,6 +115,18 @@ export function MapBottomSheet({ onMemberPress }: Props) {
       ));
     }
 
+    if (!selectedGroup) {
+      return (
+        <EmptyState
+          emoji="👥"
+          title="No group selected"
+          description="Pick a group from the Groups tab to see who's sharing."
+          actionLabel="View groups"
+          onAction={() => setActiveTab('groups')}
+        />
+      );
+    }
+
     if (activeMembers.length === 0) {
       return (
         <EmptyState
@@ -122,11 +148,13 @@ export function MapBottomSheet({ onMemberPress }: Props) {
     activeTab,
     groups,
     activityFeed,
+    selectedGroup,
     activeMembers.length,
     groupMembers,
     navigation,
     onMemberPress,
     unreadByGroup,
+    selectGroup,
   ]);
 
   return (
@@ -153,7 +181,7 @@ export function MapBottomSheet({ onMemberPress }: Props) {
       <View style={styles.tabs}>
         {(
           [
-            { id: 'group' as const, label: 'Weekend Crew' },
+            { id: 'group' as const, label: groupTabLabel },
             { id: 'groups' as const, label: 'Groups' },
             { id: 'activity' as const, label: 'Activity' },
           ] as const
@@ -167,6 +195,7 @@ export function MapBottomSheet({ onMemberPress }: Props) {
               variant="bodyMedium"
               color={activeTab === tab.id ? 'teal' : 'muted'}
               style={styles.tabLabel}
+              numberOfLines={1}
             >
               {tab.label}
             </Text>
