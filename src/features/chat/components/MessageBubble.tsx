@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, radii, spacing } from '@/core/theme';
 import type { ChatMessage } from '@/features/chat/store/chatStore';
+import { LocationPinIcon } from '@/shared/components/icons/LocationPinIcon';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { Text } from '@/shared/components/ui/Text';
 
@@ -71,7 +72,10 @@ export function MessageBubble({
         >
           {isLocation ? (
             <View style={styles.locationRow}>
-              <Text style={styles.pin}>📍</Text>
+              <LocationPinIcon
+                size={16}
+                color={isMine ? '#FFFFFF' : colors.teal}
+              />
               <Text
                 variant="bodyMedium"
                 color={isMine ? 'inverse' : 'default'}
@@ -145,7 +149,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  pin: { fontSize: 16 },
   meta: {
     marginTop: 2,
     marginHorizontal: spacing.sm,

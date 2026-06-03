@@ -10,6 +10,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { Button } from '@/shared/components/ui/Button';
 import { Card } from '@/shared/components/ui/Card';
+import { Emoji } from '@/shared/components/ui/Emoji';
 import { Text } from '@/shared/components/ui/Text';
 import { SafeScreen } from '@/shared/layouts/SafeScreen';
 
@@ -65,7 +66,7 @@ export function IncomingInviteScreen({ navigation, route }: Props) {
   return (
     <SafeScreen style={styles.screen} centered edges={['top', 'bottom']}>
       <View style={styles.content}>
-        <Text style={styles.emoji}>{invite.emoji}</Text>
+        <Emoji style={styles.emoji}>{invite.emoji}</Emoji>
         <Text variant="title">Group invite</Text>
         <Card style={styles.card}>
           <View style={styles.row}>

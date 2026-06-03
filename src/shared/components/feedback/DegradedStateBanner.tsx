@@ -5,15 +5,11 @@ import { colors, radii, spacing } from '@/core/theme';
 import { Text } from '@/shared/components/ui/Text';
 
 type Props = {
-  type: 'offline' | 'location_denied' | 'location_unavailable';
+  type: 'location_denied' | 'location_unavailable';
   onDismiss?: () => void;
 };
 
 const MESSAGES = {
-  offline: {
-    title: 'No internet connection',
-    body: 'Live locations may be delayed until you reconnect.',
-  },
   location_denied: {
     title: 'Location unavailable',
     body: 'Enable location in Settings to share with your group.',

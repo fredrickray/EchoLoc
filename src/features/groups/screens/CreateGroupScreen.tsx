@@ -17,6 +17,7 @@ import { useGroupsListStore } from '@/features/groups/store/groupsListStore';
 import { useSharingStore } from '@/features/sharing/store/sharingStore';
 import type { RootStackParamList } from '@/navigation/types';
 import { Avatar } from '@/shared/components/ui/Avatar';
+import { Emoji } from '@/shared/components/ui/Emoji';
 import { Text } from '@/shared/components/ui/Text';
 import { TextField } from '@/shared/components/ui/TextField';
 import { TopNav } from '@/shared/components/ui/TopNav';
@@ -120,7 +121,7 @@ export function CreateGroupScreen({ navigation }: Props) {
               onPress={() => setEmoji(e)}
               style={[styles.emojiBtn, emoji === e && styles.emojiBtnActive]}
             >
-              <Text style={styles.emojiText}>{e}</Text>
+              <Emoji style={styles.emojiText}>{e}</Emoji>
             </Pressable>
           ))}
         </View>

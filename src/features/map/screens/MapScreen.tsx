@@ -7,7 +7,6 @@ import Svg, { Circle, Line } from 'react-native-svg';
 
 import { useAppDataSync } from '@/core/hooks/useAppDataSync';
 import { useRealtimeSync } from '@/core/hooks/useRealtimeSync';
-import { useConnectivity } from '@/core/hooks/useConnectivity';
 import { useDeviceLocation } from '@/core/hooks/useDeviceLocation';
 import { useLocationSync } from '@/core/hooks/useLocationSync';
 import { usePermissionStore } from '@/core/permissions/permissionStore';
@@ -36,7 +35,6 @@ type Nav = NativeStackNavigationProp<RootStackParamList, 'Map'>;
 export function MapScreen() {
   const navigation = useNavigation<Nav>();
   const insets = useSafeAreaInsets();
-  const { isConnected } = useConnectivity();
   const { coords, error: locationError } = useDeviceLocation();
   const permissionStatus = usePermissionStore((s) => s.status);
 
@@ -87,13 +85,11 @@ export function MapScreen() {
   const isLocating = !userCoords && !locationError;
 
   const degradedType =
-    !isConnected
-      ? 'offline'
-      : permissionStatus === 'denied' || locationError === 'denied'
-        ? 'location_denied'
-        : locationError === 'unavailable'
-          ? 'location_unavailable'
-          : null;
+    permissionStatus === 'denied' || locationError === 'denied'
+      ? 'location_denied'
+      : locationError === 'unavailable'
+        ? 'location_unavailable'
+        : null;
 
   return (
     <View style={styles.container}>

@@ -5,6 +5,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { colors, spacing } from '@/core/theme';
 import type { RootStackParamList } from '@/navigation/types';
+import { CheckIcon } from '@/shared/components/icons/CheckIcon';
 import { Button } from '@/shared/components/ui/Button';
 import { Text } from '@/shared/components/ui/Text';
 import { SafeScreen } from '@/shared/layouts/SafeScreen';
@@ -30,7 +31,7 @@ export function InviteSentScreen({ navigation, route }: Props) {
   return (
     <SafeScreen style={styles.screen} centered edges={['top', 'bottom']}>
       <View style={styles.content}>
-        <Text style={styles.emoji}>✓</Text>
+        <CheckIcon size={48} color={colors.green} strokeWidth={3} />
         <Text variant="title">Invite ready</Text>
         <Text variant="body" color="secondary" style={styles.sub}>
           Share this code with {groupName}
@@ -60,11 +61,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingBottom: spacing.xxl,
-  },
-  emoji: {
-    fontSize: 48,
-    color: colors.green,
-    marginBottom: spacing.md,
+    gap: spacing.md,
   },
   sub: { marginVertical: spacing.md, textAlign: 'center' },
   code: { letterSpacing: 4, marginBottom: spacing.sm },

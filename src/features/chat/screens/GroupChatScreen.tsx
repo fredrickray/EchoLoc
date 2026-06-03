@@ -18,6 +18,7 @@ import { MessageBubble } from '@/features/chat/components/MessageBubble';
 import { useChatStore, type ChatMessage } from '@/features/chat/store/chatStore';
 import { useGroupsListStore } from '@/features/groups/store/groupsListStore';
 import type { RootStackParamList } from '@/navigation/types';
+import { LocationPinIcon } from '@/shared/components/icons/LocationPinIcon';
 import { Text } from '@/shared/components/ui/Text';
 import { TopNav } from '@/shared/components/ui/TopNav';
 import { SafeScreen } from '@/shared/layouts/SafeScreen';
@@ -159,7 +160,8 @@ export function GroupChatScreen({ navigation, route }: Props) {
   return (
     <SafeScreen style={styles.screen} edges={['top', 'bottom']}>
       <TopNav
-        title={group ? `${group.emoji} ${group.name}` : 'Chat'}
+        title={group?.name ?? 'Chat'}
+        titleEmoji={group?.emoji}
         leftLabel="← Back"
         onLeftPress={() => navigation.goBack()}
         rightLabel="Details"
@@ -203,7 +205,7 @@ export function GroupChatScreen({ navigation, route }: Props) {
             style={[styles.locationButton, !coords && styles.disabled]}
             hitSlop={6}
           >
-            <Text style={styles.locationIcon}>📍</Text>
+            <LocationPinIcon size={18} color={colors.teal} />
           </Pressable>
           <TextInput
             style={styles.input}
@@ -257,7 +259,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  locationIcon: { fontSize: 18 },
   input: {
     flex: 1,
     minHeight: 40,
