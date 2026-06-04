@@ -20,6 +20,7 @@ import {
 } from '@/features/map/components/EchoLocMapView';
 import { useProfileStore } from '@/features/profile/store/profileStore';
 import { MapBottomSheet } from '@/features/map/components/MapBottomSheet';
+import { MapProfileButton } from '@/features/map/components/MapProfileButton';
 import { MemberPeekSheet } from '@/features/map/components/MemberPeekSheet';
 import { SharingChip } from '@/features/map/components/SharingChip';
 import { useGroupsListStore } from '@/features/groups/store/groupsListStore';
@@ -28,9 +29,19 @@ import type { RootStackParamList } from '@/navigation/types';
 import { ActiveSessionBanner } from '@/shared/components/feedback/ActiveSessionBanner';
 import { DegradedStateBanner } from '@/shared/components/feedback/DegradedStateBanner';
 import { ExpiryWarningBanner } from '@/shared/components/feedback/ExpiryWarningBanner';
-import { Text } from '@/shared/components/ui/Text';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Map'>;
+
+function profileInitials(name: string, fromUser?: string): string {
+  if (fromUser) return fromUser;
+  const trimmed = name.trim();
+  if (!trimmed) return 'ME';
+  const parts = trimmed.split(/\s+/);
+  if (parts.length >= 2) {
+    return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase();
+  }
+  return trimmed.slice(0, 2).toUpperCase();
+}
 
 export function MapScreen() {
   const navigation = useNavigation<Nav>();
@@ -46,6 +57,7 @@ export function MapScreen() {
 
   const user = useSessionStore((s) => s.user);
   const profileName = useProfileStore((s) => s.name);
+  const profileInitialsFromStore = useProfileStore((s) => s.initials);
 
   const isSharing = useSharingStore((s) => s.isSharing);
   const showExpiryWarning = useSharingStore((s) => s.showExpiryWarning);
@@ -102,13 +114,16 @@ export function MapScreen() {
         onMemberPress={setPeekMember}
       />
 
-      <View style={[styles.statusBar, { paddingTop: insets.top + 44 }]}>
-        <Pressable onPress={() => navigation.navigate('Profile')}>
-          <Text variant="caption" color="secondary">
-            Profile
-          </Text>
-        </Pressable>
-      </View>
+      <MapProfileButton
+        initials={profileInitials(
+          profileName || user?.name || '',
+          profileInitialsFromStore || user?.initials,
+        )}
+        backgroundColor={user?.avatarBg ?? colors.muted}
+        color={user?.avatarColor ?? colors.teal}
+        top={insets.top + spacing.sm}
+        onPress={() => navigation.navigate('Profile')}
+      />
 
       {degradedType ? <DegradedStateBanner type={degradedType} /> : null}
       {isSharing ? <SharingChip /> : null}
@@ -164,16 +179,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
-  },
-  statusBar: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    paddingHorizontal: spacing.lg,
-    zIndex: 10,
   },
   fab: {
     position: 'absolute',
