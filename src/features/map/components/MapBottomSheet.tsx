@@ -1,0 +1,229 @@
+import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+
+import { colors, radii, shadows, spacing } from '@/core/theme';
+import { MOCK_MEMBERS } from '@/features/map/data/mockData';
+import { MemberRow } from '@/features/map/components/MemberRow';
+import { useGroupsListStore } from '@/features/groups/store/groupsListStore';
+import type { RootStackParamList } from '@/navigation/types';
+import type { GroupMember } from '@/core/types/member';
+import { EmptyState } from '@/shared/components/feedback/EmptyState';
+import { Text } from '@/shared/components/ui/Text';
+
+type Tab = 'group' | 'groups' | 'activity';
+
+type Nav = NativeStackNavigationProp<RootStackParamList>;
+
+type Props = {
+  onMemberPress?: (member: GroupMember) => void;
+};
+
+/** Collapsed ~32%, mid ~55%, expanded ~88% */
+const SNAP_COLLAPSED = 0;
+const SNAP_MID = 1;
+const SNAP_EXPANDED = 2;
+
+export function MapBottomSheet({ onMemberPress }: Props) {
+  const navigation = useNavigation<Nav>();
+  const sheetRef = useRef<BottomSheet>(null);
+  const [activeTab, setActiveTab] = useState<Tab>('group');
+  const [sheetIndex, setSheetIndex] = useState(SNAP_COLLAPSED);
+
+  const groups = useGroupsListStore((s) => s.groups);
+  const activityFeed = useGroupsListStore((s) => s.activityFeed);
+
+  const snapPoints = useMemo(() => ['32%', '55%', '88%'], []);
+  const activeMembers = MOCK_MEMBERS.filter((m) => m.status === 'active');
+
+  const renderContent = useCallback(() => {
+    if (activeTab === 'groups') {
+      if (groups.length === 0) {
+        return (
+          <EmptyState
+            emoji="👥"
+            title="No groups yet"
+            description="Create a group or join with an invite code to start coordinating."
+            actionLabel="Create group"
+            onAction={() => navigation.navigate('CreateGroup')}
+          />
+        );
+      }
+      return groups.map((g) => (
+        <Pressable
+          key={g.id}
+          style={styles.groupRow}
+          onPress={() => navigation.navigate('GroupDetail', { groupId: g.id })}
+        >
+          <Text style={styles.groupEmoji}>{g.emoji}</Text>
+          <View style={styles.groupMeta}>
+            <Text variant="bodyMedium">{g.name}</Text>
+            <Text variant="caption" color="muted">
+              {g.memberCount} members · {g.activeCount} live
+            </Text>
+          </View>
+          <Text variant="caption" color="muted">
+            ›
+          </Text>
+        </Pressable>
+      ));
+    }
+
+    if (activeTab === 'activity') {
+      if (activityFeed.length === 0) {
+        return (
+          <EmptyState
+            emoji="📋"
+            title="No activity yet"
+            description="When members join or start sharing, updates will appear here."
+          />
+        );
+      }
+      return activityFeed.map((item) => (
+        <View key={item.id} style={styles.activityRow}>
+          <Text variant="bodyMedium">{item.message}</Text>
+          <Text variant="caption" color="muted">
+            {item.timestamp}
+          </Text>
+        </View>
+      ));
+    }
+
+    if (activeMembers.length === 0) {
+      return (
+        <EmptyState
+          emoji="📍"
+          title="No one is sharing"
+          description="When group members start a session, they'll appear here on the map."
+          actionLabel="Start sharing"
+          onAction={() => navigation.navigate('SharingControls')}
+        />
+      );
+    }
+
+    return MOCK_MEMBERS.map((member) => (
+      <Pressable key={member.id} onPress={() => onMemberPress?.(member)}>
+        <MemberRow member={member} />
+      </Pressable>
+    ));
+  }, [
+    activeTab,
+    groups,
+    activityFeed,
+    activeMembers.length,
+    navigation,
+    onMemberPress,
+  ]);
+
+  const sheetStateLabel =
+    sheetIndex === SNAP_EXPANDED
+      ? 'Expanded'
+      : sheetIndex === SNAP_MID
+        ? 'Mid'
+        : 'Collapsed';
+
+  return (
+    <BottomSheet
+      ref={sheetRef}
+      index={SNAP_COLLAPSED}
+      snapPoints={snapPoints}
+      onChange={setSheetIndex}
+      backgroundStyle={styles.sheet}
+      handleIndicatorStyle={styles.handle}
+      style={shadows.sheet}
+    >
+      <View style={styles.sheetHeader}>
+        <Text variant="caption" color="muted">
+          Sheet: {sheetStateLabel} · drag to expand
+        </Text>
+        <Pressable onPress={() => navigation.navigate('JoinGroup')}>
+          <Text variant="caption" color="teal" style={styles.joinLink}>
+            Join with code
+          </Text>
+        </Pressable>
+      </View>
+      <View style={styles.tabs}>
+        {(
+          [
+            { id: 'group' as const, label: 'Weekend Crew' },
+            { id: 'groups' as const, label: 'Groups' },
+            { id: 'activity' as const, label: 'Activity' },
+          ] as const
+        ).map((tab) => (
+          <Pressable
+            key={tab.id}
+            onPress={() => setActiveTab(tab.id)}
+            style={[styles.tab, activeTab === tab.id && styles.tabActive]}
+          >
+            <Text
+              variant="bodyMedium"
+              color={activeTab === tab.id ? 'teal' : 'muted'}
+              style={styles.tabLabel}
+            >
+              {tab.label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <BottomSheetScrollView contentContainerStyle={styles.body}>
+        {renderContent()}
+      </BottomSheetScrollView>
+    </BottomSheet>
+  );
+}
+
+const styles = StyleSheet.create({
+  sheet: {
+    backgroundColor: colors.surface,
+    borderTopLeftRadius: radii.lg,
+    borderTopRightRadius: radii.lg,
+  },
+  handle: { backgroundColor: colors.border, width: 36 },
+  sheetHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
+  },
+  joinLink: { fontWeight: '600' },
+  tabs: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+  },
+  tab: {
+    flex: 1,
+    paddingBottom: 12,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+    alignItems: 'center',
+  },
+  tabActive: { borderBottomColor: colors.teal },
+  tabLabel: { fontSize: 14 },
+  body: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.xxl,
+    paddingTop: spacing.sm,
+  },
+  groupRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  groupEmoji: { fontSize: 28 },
+  groupMeta: { flex: 1 },
+  activityRow: {
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+    gap: 4,
+  },
+});
