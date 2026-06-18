@@ -52,8 +52,10 @@ export function EchoLocMapView({
       >
         {members.map((member) => {
           const lat =
+            member.latitude ??
             region.latitude + (member.mapPosition.top - 350) * 0.00002;
           const lng =
+            member.longitude ??
             region.longitude + (member.mapPosition.left - 185) * 0.00002;
           return (
             <Marker

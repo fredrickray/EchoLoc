@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, StyleSheet, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { getErrorMessage } from '@/core/api/getErrorMessage';
 import { colors, radii, spacing } from '@/core/theme';
 import { useGroupsListStore } from '@/features/groups/store/groupsListStore';
 import type { RootStackParamList } from '@/navigation/types';
@@ -14,20 +15,25 @@ type Props = NativeStackScreenProps<RootStackParamList, 'JoinGroup'>;
 
 export function JoinGroupScreen({ navigation }: Props) {
   const [code, setCode] = useState('');
+  const [loading, setLoading] = useState(false);
   const joinByCode = useGroupsListStore((s) => s.joinByCode);
 
-  const handleJoin = () => {
+  const handleJoin = async () => {
     const normalized = code.trim().toUpperCase();
     if (normalized.length < 6) {
       Alert.alert('Invalid code', 'Enter a valid invite code (e.g. ECH-4829).');
       return;
     }
-    const group = joinByCode(normalized);
-    if (!group) {
-      Alert.alert('Code not found', 'Double-check the code or ask for a new invite.');
-      return;
+
+    setLoading(true);
+    try {
+      const group = await joinByCode(normalized);
+      navigation.replace('GroupDetail', { groupId: group.id });
+    } catch (error) {
+      Alert.alert('Could not join', getErrorMessage(error, 'Invalid or expired invite code.'));
+    } finally {
+      setLoading(false);
     }
-    navigation.replace('GroupDetail', { groupId: group.id });
   };
 
   return (
@@ -53,7 +59,7 @@ export function JoinGroupScreen({ navigation }: Props) {
         <Text variant="caption" color="muted" style={styles.hint}>
           Codes expire after 24 hours for your privacy.
         </Text>
-        <Button label="Join group" onPress={handleJoin} />
+        <Button label="Join group" onPress={handleJoin} loading={loading} />
       </View>
     </SafeScreen>
   );

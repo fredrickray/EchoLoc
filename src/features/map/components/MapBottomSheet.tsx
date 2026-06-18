@@ -5,9 +5,8 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { colors, radii, shadows, spacing } from '@/core/theme';
-import { MOCK_MEMBERS } from '@/features/map/data/mockData';
-import { MemberRow } from '@/features/map/components/MemberRow';
 import { useGroupsListStore } from '@/features/groups/store/groupsListStore';
+import { MemberRow } from '@/features/map/components/MemberRow';
 import type { RootStackParamList } from '@/navigation/types';
 import type { GroupMember } from '@/core/types/member';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
@@ -34,9 +33,14 @@ export function MapBottomSheet({ onMemberPress }: Props) {
 
   const groups = useGroupsListStore((s) => s.groups);
   const activityFeed = useGroupsListStore((s) => s.activityFeed);
+  const selectedGroupId = useGroupsListStore((s) => s.selectedGroupId);
+  const membersByGroup = useGroupsListStore((s) => s.membersByGroup);
 
   const snapPoints = useMemo(() => ['32%', '55%', '88%'], []);
-  const activeMembers = MOCK_MEMBERS.filter((m) => m.status === 'active');
+  const groupMembers = selectedGroupId
+    ? (membersByGroup[selectedGroupId] ?? [])
+    : [];
+  const activeMembers = groupMembers.filter((m) => m.status === 'active');
 
   const renderContent = useCallback(() => {
     if (activeTab === 'groups') {
@@ -103,7 +107,7 @@ export function MapBottomSheet({ onMemberPress }: Props) {
       );
     }
 
-    return MOCK_MEMBERS.map((member) => (
+    return groupMembers.map((member) => (
       <Pressable key={member.id} onPress={() => onMemberPress?.(member)}>
         <MemberRow member={member} />
       </Pressable>
@@ -113,6 +117,7 @@ export function MapBottomSheet({ onMemberPress }: Props) {
     groups,
     activityFeed,
     activeMembers.length,
+    groupMembers,
     navigation,
     onMemberPress,
   ]);

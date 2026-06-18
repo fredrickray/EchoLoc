@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { colors, radii, spacing } from '@/core/theme';
+import { useSessionStore } from '@/core/session/sessionStore';
 import type { RootStackParamList } from '@/navigation/types';
 import { LogoIcon } from '@/shared/components/brand/LogoIcon';
 import { Text } from '@/shared/components/ui/Text';
@@ -10,12 +11,18 @@ import { Text } from '@/shared/components/ui/Text';
 type Props = NativeStackScreenProps<RootStackParamList, 'Splash'>;
 
 export function SplashScreen({ navigation }: Props) {
+  const accessToken = useSessionStore((s) => s.accessToken);
+
   useEffect(() => {
     const timer = setTimeout(() => {
+      if (accessToken) {
+        navigation.replace('Map');
+        return;
+      }
       navigation.replace('Onboarding');
-    }, 2200);
+    }, 1200);
     return () => clearTimeout(timer);
-  }, [navigation]);
+  }, [navigation, accessToken]);
 
   return (
     <View style={styles.container}>

@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { env } from '@/core/config/env';
 import { AppError } from '@/core/errors/AppError';
 import { logger } from '@/core/utils/logger';
@@ -9,17 +11,20 @@ type RequestInterceptor = (
   init: RequestInit,
 ) => Promise<RequestInit> | RequestInit;
 
-type ResponseInterceptor = (response: Response) => Promise<Response> | Response;
-
 const requestInterceptors: RequestInterceptor[] = [];
-const responseInterceptors: ResponseInterceptor[] = [];
+
+let refreshHandler: (() => Promise<boolean>) | null = null;
+let unauthorizedHandler: (() => Promise<void>) | null = null;
 
 export const apiClient = {
   addRequestInterceptor: (interceptor: RequestInterceptor) => {
     requestInterceptors.push(interceptor);
   },
-  addResponseInterceptor: (interceptor: ResponseInterceptor) => {
-    responseInterceptors.push(interceptor);
+  setRefreshHandler: (handler: () => Promise<boolean>) => {
+    refreshHandler = handler;
+  },
+  setUnauthorizedHandler: (handler: () => Promise<void>) => {
+    unauthorizedHandler = handler;
   },
 };
 
@@ -51,19 +56,36 @@ const applyRequestInterceptors = async (
   return next;
 };
 
-const applyResponseInterceptors = async (
-  response: Response,
-): Promise<Response> => {
-  let next = response;
-  for (const interceptor of responseInterceptors) {
-    next = await interceptor(next);
-  }
-  return next;
+const mapErrorCode = (status: number, body: ApiErrorBody): AppError['code'] => {
+  if (status === 401) return 'UNAUTHORIZED';
+  if (status === 404) return 'NOT_FOUND';
+  if (status === 400 || status === 422) return 'VALIDATION';
+  return 'UNKNOWN';
 };
+
+const networkErrorMessage = (url: string): string => {
+  if (!env.apiBaseUrl.includes('localhost') && !env.apiBaseUrl.includes('127.0.0.1')) {
+    return `Cannot reach API at ${url}. Check that Echo_API is running and your firewall allows connections.`;
+  }
+
+  const platformHint =
+    Platform.OS === 'android'
+      ? 'Android emulator: use http://10.0.2.2:3030/api/v1. Physical device: use your computer\'s LAN IP (same host as the Metro QR URL).'
+      : 'iOS Simulator can use localhost; a physical iPhone needs your computer\'s LAN IP.';
+
+  return `Cannot reach API at ${url}. ${platformHint}`;
+};
+
+const isAuthPath = (path: string): boolean =>
+  path.includes('/auth/login') ||
+  path.includes('/auth/register') ||
+  path.includes('/auth/refresh') ||
+  path.includes('/auth/verify-email');
 
 export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
+  allowRetry = true,
 ): Promise<T> {
   const method: HttpMethod = options.method ?? 'GET';
   const url = buildUrl(path);
@@ -88,13 +110,22 @@ export async function apiRequest<T>(
 
   try {
     response = await fetch(url, init);
-    response = await applyResponseInterceptors(response);
   } catch (error) {
-    logger.error('Network request failed', { path, error });
-    throw new AppError('Network request failed', {
+    logger.error('Network request failed', { path, url, error });
+    throw new AppError(networkErrorMessage(url), {
       code: 'NETWORK',
       cause: error,
     });
+  }
+
+  if (response.status === 401 && allowRetry && refreshHandler && !isAuthPath(path)) {
+    const refreshed = await refreshHandler();
+    if (refreshed) {
+      return apiRequest<T>(path, options, false);
+    }
+    if (unauthorizedHandler) {
+      await unauthorizedHandler();
+    }
   }
 
   if (!response.ok) {
@@ -102,7 +133,7 @@ export async function apiRequest<T>(
     const message = body.message ?? `Request failed with status ${response.status}`;
 
     throw new AppError(message, {
-      code: response.status === 401 ? 'UNAUTHORIZED' : 'UNKNOWN',
+      code: mapErrorCode(response.status, body),
       status: response.status,
       cause: body,
     });

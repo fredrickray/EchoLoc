@@ -1,8 +1,9 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
+import { getErrorMessage } from '@/core/api/getErrorMessage';
 import { colors, spacing } from '@/core/theme';
-import { MOCK_MEMBERS } from '@/features/map/data/mockData';
+import { useGroupsListStore } from '@/features/groups/store/groupsListStore';
 import { useSharingStore } from '@/features/sharing/store/sharingStore';
 import type { RootStackParamList } from '@/navigation/types';
 import { Avatar } from '@/shared/components/ui/Avatar';
@@ -14,7 +15,23 @@ type Props = NativeStackScreenProps<RootStackParamList, 'SessionExpired'>;
 
 export function SessionExpiredScreen({ navigation }: Props) {
   const groupName = useSharingStore((s) => s.groupName);
+  const groupId = useSharingStore((s) => s.groupId);
   const startSharing = useSharingStore((s) => s.startSharing);
+  const membersByGroup = useGroupsListStore((s) => s.membersByGroup);
+  const members = groupId ? (membersByGroup[groupId] ?? []) : [];
+
+  const shareAgain = async () => {
+    if (!groupId) {
+      navigation.replace('Map');
+      return;
+    }
+    try {
+      await startSharing(groupId, groupName, '1h');
+      navigation.replace('Map');
+    } catch (error) {
+      Alert.alert('Could not restart sharing', getErrorMessage(error));
+    }
+  };
 
   return (
     <SafeScreen style={styles.screen} centered edges={['top', 'bottom']}>
@@ -27,7 +44,7 @@ export function SessionExpiredScreen({ navigation }: Props) {
         <Text variant="label" color="muted" style={styles.recapTitle}>
           Who was in this session
         </Text>
-        {MOCK_MEMBERS.map((m) => (
+        {members.map((m) => (
           <View key={m.id} style={styles.memberRow}>
             <Avatar
               initials={m.initials}
@@ -40,10 +57,7 @@ export function SessionExpiredScreen({ navigation }: Props) {
         ))}
         <Button
           label="Share again for 1 hour"
-          onPress={() => {
-            startSharing(groupName, '1h');
-            navigation.replace('Map');
-          }}
+          onPress={shareAgain}
           style={styles.btn}
         />
         <Button
