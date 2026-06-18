@@ -1,12 +1,15 @@
 import { useEffect } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { getErrorMessage } from '@/core/api/getErrorMessage';
+import { sharingApi } from '@/core/api/endpoints/sharing.api';
 import { colors, radii, spacing } from '@/core/theme';
 import { DURATION_OPTIONS } from '@/features/map/data/mockData';
+import { useGroupsListStore } from '@/features/groups/store/groupsListStore';
 import { TimerRing } from '@/features/sharing/components/TimerRing';
-import { useSharingStore } from '@/features/sharing/store/sharingStore';
 import { useGroupStore } from '@/features/groups/store/groupStore';
+import { useSharingStore } from '@/features/sharing/store/sharingStore';
 import type { RootStackParamList } from '@/navigation/types';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { Button } from '@/shared/components/ui/Button';
@@ -20,6 +23,8 @@ type Props = NativeStackScreenProps<RootStackParamList, 'SharingControls'>;
 
 export function SharingControlsScreen({ navigation }: Props) {
   const groupName = useSharingStore((s) => s.groupName);
+  const groupId = useSharingStore((s) => s.groupId);
+  const sessionId = useSharingStore((s) => s.sessionId);
   const durationId = useSharingStore((s) => s.durationId);
   const isSharing = useSharingStore((s) => s.isSharing);
   const timerHoursLeft = useSharingStore((s) => s.timerHoursLeft);
@@ -31,7 +36,9 @@ export function SharingControlsScreen({ navigation }: Props) {
   const stopSharing = useSharingStore((s) => s.stopSharing);
   const tickTimer = useSharingStore((s) => s.tickTimer);
 
+  const fetchMembers = useGroupsListStore((s) => s.fetchMembers);
   const members = useGroupStore((s) => s.visibilityMembers);
+  const setVisibilityMembers = useGroupStore((s) => s.setVisibilityMembers);
   const toggleMemberVisibility = useGroupStore((s) => s.toggleMemberVisibility);
 
   useEffect(() => {
@@ -39,16 +46,56 @@ export function SharingControlsScreen({ navigation }: Props) {
     return () => clearInterval(interval);
   }, [tickTimer]);
 
-  const handleStop = () => {
-    stopSharing();
-    navigation.navigate('Map');
+  useEffect(() => {
+    if (!groupId) return;
+    void fetchMembers(groupId).then((loaded) => {
+      setVisibilityMembers(loaded);
+    });
+  }, [groupId, fetchMembers, setVisibilityMembers]);
+
+  const handleStop = async () => {
+    try {
+      await stopSharing();
+      navigation.navigate('Map');
+    } catch (error) {
+      Alert.alert('Could not stop sharing', getErrorMessage(error));
+    }
   };
 
-  const handleDone = () => {
-    if (!isSharing) {
-      startSharing(groupName, durationId);
+  const handleDone = async () => {
+    try {
+      if (!isSharing && groupId) {
+        await startSharing(groupId, groupName, durationId);
+      }
+      navigation.navigate('Map');
+    } catch (error) {
+      Alert.alert('Could not start sharing', getErrorMessage(error));
     }
-    navigation.navigate('Map');
+  };
+
+  const handleDuration = async (id: typeof durationId) => {
+    try {
+      await setDuration(id);
+    } catch (error) {
+      Alert.alert('Could not update duration', getErrorMessage(error));
+    }
+  };
+
+  const handleVisibilityToggle = async (memberId: string) => {
+    const member = members.find((m) => m.id === memberId);
+    if (!member) return;
+
+    const next = !member.canSeeMe;
+    toggleMemberVisibility(memberId);
+
+    if (!sessionId) return;
+
+    try {
+      await sharingApi.updateVisibility(sessionId, memberId, next);
+    } catch (error) {
+      toggleMemberVisibility(memberId);
+      Alert.alert('Could not update visibility', getErrorMessage(error));
+    }
   };
 
   return (
@@ -91,7 +138,7 @@ export function SharingControlsScreen({ navigation }: Props) {
               return (
                 <Pressable
                   key={option.id}
-                  onPress={() => setDuration(option.id)}
+                  onPress={() => handleDuration(option.id)}
                   style={[styles.durBtn, selected && styles.durBtnSelected]}
                 >
                   <Text
@@ -138,7 +185,7 @@ export function SharingControlsScreen({ navigation }: Props) {
               </View>
               <Toggle
                 value={member.canSeeMe}
-                onValueChange={() => toggleMemberVisibility(member.id)}
+                onValueChange={() => handleVisibilityToggle(member.id)}
               />
             </View>
           ))}

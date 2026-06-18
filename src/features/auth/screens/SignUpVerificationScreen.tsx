@@ -1,8 +1,12 @@
 import { useRef, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Alert, StyleSheet, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { getErrorMessage } from '@/core/api/getErrorMessage';
+import { authApi } from '@/core/api/endpoints/auth.api';
 import { colors, radii, spacing } from '@/core/theme';
+import { useSessionStore } from '@/core/session/sessionStore';
+import { useProfileStore } from '@/features/profile/store/profileStore';
 import type { RootStackParamList } from '@/navigation/types';
 import { Button } from '@/shared/components/ui/Button';
 import { Text } from '@/shared/components/ui/Text';
@@ -13,7 +17,11 @@ type Props = NativeStackScreenProps<RootStackParamList, 'SignUpVerification'>;
 export function SignUpVerificationScreen({ navigation, route }: Props) {
   const { email } = route.params;
   const [digits, setDigits] = useState(['', '', '', '', '', '']);
+  const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
   const inputs = useRef<Array<TextInput | null>>([]);
+  const setAuth = useSessionStore((s) => s.setAuth);
+  const loadFromUser = useProfileStore((s) => s.loadFromUser);
 
   const code = digits.join('');
   const complete = code.length === 6;
@@ -25,6 +33,34 @@ export function SignUpVerificationScreen({ navigation, route }: Props) {
     setDigits(next);
     if (char && index < 5) {
       inputs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleVerify = async () => {
+    if (!complete) return;
+
+    setLoading(true);
+    try {
+      const response = await authApi.verifyEmail({ email, code });
+      await setAuth(response.accessToken, response.refreshToken, response.user);
+      loadFromUser(response.user);
+      navigation.replace('Permission');
+    } catch (error) {
+      Alert.alert('Verification failed', getErrorMessage(error));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setResending(true);
+    try {
+      const response = await authApi.resendVerification(email);
+      Alert.alert('Code sent', response.message);
+    } catch (error) {
+      Alert.alert('Could not resend', getErrorMessage(error));
+    } finally {
+      setResending(false);
     }
   };
 
@@ -58,13 +94,15 @@ export function SignUpVerificationScreen({ navigation, route }: Props) {
 
         <Button
           label="Verify & continue"
-          onPress={() => navigation.replace('Permission')}
+          onPress={handleVerify}
           disabled={!complete}
+          loading={loading}
         />
         <Button
           label="Resend code"
           variant="ghost"
-          onPress={() => undefined}
+          onPress={handleResend}
+          loading={resending}
           style={styles.resend}
         />
       </View>

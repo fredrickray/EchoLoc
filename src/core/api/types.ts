@@ -10,4 +10,5 @@ export type ApiRequestOptions = {
 export type ApiErrorBody = {
   message?: string;
   code?: string;
+  statusCode?: number;
 };

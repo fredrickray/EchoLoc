@@ -11,6 +11,8 @@ export type GroupMember = {
   locationLabel?: string;
   lastSeen?: string;
   timeRemaining?: string;
+  latitude?: number;
+  longitude?: number;
   mapPosition: { top: number; left: number };
   canSeeMe: boolean;
 };

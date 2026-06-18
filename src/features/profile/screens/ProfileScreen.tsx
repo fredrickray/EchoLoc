@@ -3,6 +3,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Svg, { Circle, Line, Path, Polygon, Rect } from 'react-native-svg';
 
+import { getErrorMessage } from '@/core/api/getErrorMessage';
 import { colors, radii, spacing } from '@/core/theme';
 import { useProfileStore } from '@/features/profile/store/profileStore';
 import { useSharingStore } from '@/features/sharing/store/sharingStore';
@@ -75,8 +76,14 @@ export function ProfileScreen({ navigation }: Props) {
         text: 'Stop',
         style: 'destructive',
         onPress: () => {
-          stopSharing();
-          navigation.navigate('Map');
+          void (async () => {
+            try {
+              await stopSharing();
+              navigation.navigate('Map');
+            } catch (error) {
+              Alert.alert('Could not stop sharing', getErrorMessage(error));
+            }
+          })();
         },
       },
     ]);

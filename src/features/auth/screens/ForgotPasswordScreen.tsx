@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { getErrorMessage } from '@/core/api/getErrorMessage';
+import { authApi } from '@/core/api/endpoints/auth.api';
 import { colors, spacing } from '@/core/theme';
 import type { RootStackParamList } from '@/navigation/types';
 import { Button } from '@/shared/components/ui/Button';
@@ -16,17 +18,20 @@ export function ForgotPasswordScreen({ navigation }: Props) {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!email.trim()) return;
+
     setLoading(true);
-    setTimeout(() => {
+    try {
+      const response = await authApi.forgotPassword(email.trim());
+      Alert.alert('Check your email', response.message, [
+        { text: 'OK', onPress: () => navigation.goBack() },
+      ]);
+    } catch (error) {
+      Alert.alert('Request failed', getErrorMessage(error));
+    } finally {
       setLoading(false);
-      Alert.alert(
-        'Check your email',
-        `If an account exists for ${email.trim()}, you'll receive reset instructions shortly.`,
-        [{ text: 'OK', onPress: () => navigation.goBack() }],
-      );
-    }, 800);
+    }
   };
 
   return (

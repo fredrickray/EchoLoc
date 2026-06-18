@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -8,6 +9,8 @@ import {
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { getErrorMessage } from '@/core/api/getErrorMessage';
+import { authApi } from '@/core/api/endpoints/auth.api';
 import { colors, spacing } from '@/core/theme';
 import type { RootStackParamList } from '@/navigation/types';
 import { LogoIcon } from '@/shared/components/brand/LogoIcon';
@@ -32,13 +35,22 @@ export function SignUpScreen({ navigation }: Props) {
     password.length >= 8 &&
     acceptedTerms;
 
-  const handleSignUp = () => {
+  const handleSignUp = async () => {
     if (!canSubmit) return;
+
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      await authApi.register({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+      });
       navigation.navigate('SignUpVerification', { email: email.trim() });
-    }, 600);
+    } catch (error) {
+      Alert.alert('Sign up failed', getErrorMessage(error));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (

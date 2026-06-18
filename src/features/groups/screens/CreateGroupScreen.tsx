@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -9,9 +9,11 @@ import {
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { getErrorMessage } from '@/core/api/getErrorMessage';
 import { colors, radii, spacing } from '@/core/theme';
-import { GROUP_EMOJIS, INVITE_CODE } from '@/features/map/data/mockData';
+import { GROUP_EMOJIS } from '@/features/map/data/mockData';
 import { useGroupStore } from '@/features/groups/store/groupStore';
+import { useGroupsListStore } from '@/features/groups/store/groupsListStore';
 import { useSharingStore } from '@/features/sharing/store/sharingStore';
 import type { RootStackParamList } from '@/navigation/types';
 import { Avatar } from '@/shared/components/ui/Avatar';
@@ -27,26 +29,57 @@ export function CreateGroupScreen({ navigation }: Props) {
   const emoji = useGroupStore((s) => s.emoji);
   const members = useGroupStore((s) => s.members);
   const searchQuery = useGroupStore((s) => s.searchQuery);
+  const searchResults = useGroupStore((s) => s.searchResults);
   const setName = useGroupStore((s) => s.setName);
   const setEmoji = useGroupStore((s) => s.setEmoji);
   const setSearchQuery = useGroupStore((s) => s.setSearchQuery);
+  const searchUsers = useGroupStore((s) => s.searchUsers);
   const removeMember = useGroupStore((s) => s.removeMember);
   const addMemberFromSearch = useGroupStore((s) => s.addMemberFromSearch);
+  const resetDraft = useGroupStore((s) => s.resetDraft);
+  const createGroup = useGroupsListStore((s) => s.createGroup);
   const startSharing = useSharingStore((s) => s.startSharing);
 
   const [copied, setCopied] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [inviteCode, setInviteCode] = useState('');
 
-  const handleCreate = () => {
+  useEffect(() => {
+    resetDraft();
+  }, [resetDraft]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void searchUsers(searchQuery);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery, searchUsers]);
+
+  const handleCreate = async () => {
     const groupName = name.trim() || 'New Group';
-    startSharing(groupName);
-    navigation.navigate('InviteSent', {
-      code: INVITE_CODE,
-      groupName,
-    });
+    setLoading(true);
+    try {
+      const group = await createGroup({
+        name: groupName,
+        emoji,
+        memberIds: members.map((m) => m.id),
+      });
+      setInviteCode(group.inviteCode);
+      await startSharing(group.id, group.name);
+      navigation.navigate('InviteSent', {
+        code: group.inviteCode,
+        groupName: group.name,
+      });
+    } catch (error) {
+      Alert.alert('Could not create group', getErrorMessage(error));
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleCopyInvite = async () => {
-    await Clipboard.setStringAsync(INVITE_CODE);
+    if (!inviteCode) return;
+    await Clipboard.setStringAsync(inviteCode);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -57,9 +90,11 @@ export function CreateGroupScreen({ navigation }: Props) {
     addMemberFromSearch();
     const after = useGroupStore.getState().members.length;
     if (after === before) {
-      Alert.alert('No match', 'Try @jordanl or @taylorm');
+      Alert.alert('No match', 'Search by name or @handle (min 2 characters).');
     }
   };
+
+  const suggestedMember = searchResults[0];
 
   return (
     <SafeScreen style={styles.screen} edges={['top', 'bottom']}>
@@ -78,178 +113,161 @@ export function CreateGroupScreen({ navigation }: Props) {
         <Text variant="body" color="secondary" style={styles.sub}>
           Pick an emoji to represent this group
         </Text>
-        <View style={styles.emojiGrid}>
-          {GROUP_EMOJIS.map((item) => (
+        <View style={styles.emojiRow}>
+          {GROUP_EMOJIS.map((e) => (
             <Pressable
-              key={item}
-              onPress={() => setEmoji(item)}
-              style={[styles.emojiOpt, emoji === item && styles.emojiSelected]}
+              key={e}
+              onPress={() => setEmoji(e)}
+              style={[styles.emojiBtn, emoji === e && styles.emojiBtnActive]}
             >
-              <Text style={styles.emoji}>{item}</Text>
+              <Text style={styles.emojiText}>{e}</Text>
             </Pressable>
           ))}
         </View>
 
-        <TextField
-          label="Group name"
-          value={name}
-          onChangeText={setName}
-          placeholder="Weekend Crew"
-        />
+        <TextField label="Group name" value={name} onChangeText={setName} />
 
-        <Text variant="section" style={styles.membersTitle}>
+        <Text variant="section" style={styles.sectionTop}>
           Add members
         </Text>
-        <Text variant="body" color="secondary" style={styles.sub}>
-          Search by username or share an invite link
-        </Text>
         <TextField
+          label="Search by name or @handle"
           value={searchQuery}
           onChangeText={setSearchQuery}
-          placeholder="Search @username..."
-          onSubmitEditing={handleAddMember}
-          returnKeyType="search"
+          autoCapitalize="none"
         />
-        <Pressable onPress={handleAddMember} style={styles.addHint}>
-          <Text variant="caption" color="teal">
-            Tap to add from search
-          </Text>
-        </Pressable>
-
-        <View style={styles.memberList}>
-          {members.map((member) => (
-            <View key={member.id} style={styles.addedMember}>
-              <Avatar
-                initials={member.initials}
-                backgroundColor={member.avatarBg}
-                color={member.avatarColor}
-                size={36}
-              />
-              <View style={styles.memberMeta}>
-                <Text variant="bodyMedium" style={styles.memberName}>
-                  {member.name}
-                </Text>
-                <Text variant="caption" color="muted">
-                  {member.handle}
-                </Text>
-              </View>
-              <Pressable
-                onPress={() => removeMember(member.id)}
-                style={styles.removeBtn}
-              >
-                <Text variant="subtitle" color="muted">
-                  ×
-                </Text>
-              </Pressable>
+        {suggestedMember ? (
+          <Pressable style={styles.suggestion} onPress={handleAddMember}>
+            <Avatar
+              initials={suggestedMember.initials}
+              backgroundColor={suggestedMember.avatarBg}
+              color={suggestedMember.avatarColor}
+              size={32}
+            />
+            <View>
+              <Text variant="bodyMedium">{suggestedMember.name}</Text>
+              <Text variant="caption" color="muted">
+                {suggestedMember.handle}
+              </Text>
             </View>
-          ))}
-        </View>
-
-        <Pressable onPress={handleCopyInvite} style={styles.inviteBox}>
-          <Text variant="label" color="secondary" style={styles.inviteLabel}>
-            Or share an invite link
-          </Text>
-          <Text variant="title" color="teal" style={styles.inviteCode}>
-            {INVITE_CODE}
-          </Text>
-          <Text variant="caption" color="muted">
-            {copied ? 'Copied!' : 'Tap to copy · Expires in 24 hours'}
+          </Pressable>
+        ) : null}
+        <Pressable style={styles.addBtn} onPress={handleAddMember}>
+          <Text variant="bodyMedium" color="teal">
+            Add member
           </Text>
         </Pressable>
+
+        {members.map((m) => (
+          <View key={m.id} style={styles.memberRow}>
+            <Avatar
+              initials={m.initials}
+              backgroundColor={m.avatarBg}
+              color={m.avatarColor}
+              size={36}
+            />
+            <View style={styles.memberMeta}>
+              <Text variant="bodyMedium">{m.name}</Text>
+              <Text variant="caption" color="muted">
+                {m.handle}
+              </Text>
+            </View>
+            <Pressable onPress={() => removeMember(m.id)}>
+              <Text variant="caption" color="danger">
+                Remove
+              </Text>
+            </Pressable>
+          </View>
+        ))}
+
+        {inviteCode ? (
+          <Pressable style={styles.inviteBox} onPress={handleCopyInvite}>
+            <Text variant="caption" color="muted">
+              Invite code
+            </Text>
+            <Text variant="title" color="teal">
+              {inviteCode}
+            </Text>
+            <Text variant="caption" color="teal">
+              {copied ? 'Copied!' : 'Tap to copy'}
+            </Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
+
+      {loading ? (
+        <View style={styles.loadingOverlay}>
+          <Text variant="body" color="secondary">
+            Creating group…
+          </Text>
+        </View>
+      ) : null}
     </SafeScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    backgroundColor: colors.background,
-  },
+  screen: { backgroundColor: colors.background },
   header: {
     backgroundColor: colors.surface,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  scroll: {
-    padding: spacing.lg,
-    paddingBottom: spacing.xxl,
-  },
-  sub: {
-    marginBottom: spacing.lg,
-    marginTop: 4,
-  },
-  emojiGrid: {
+  scroll: { padding: spacing.lg, paddingBottom: spacing.xxl },
+  sub: { marginBottom: spacing.md },
+  emojiRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: spacing.sm,
     marginBottom: spacing.lg,
   },
-  emojiOpt: {
-    width: '18%',
-    aspectRatio: 1,
-    borderRadius: 12,
-    backgroundColor: colors.muted,
+  emojiBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.md,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: 'transparent',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  emojiSelected: {
+  emojiBtnActive: {
     borderColor: colors.teal,
     backgroundColor: colors.tealTint,
   },
-  emoji: {
-    fontSize: 24,
-  },
-  membersTitle: {
-    marginTop: spacing.sm,
-  },
-  addHint: {
-    marginTop: -spacing.sm,
-    marginBottom: spacing.md,
-  },
-  memberList: {
-    backgroundColor: colors.surface,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.md,
-    marginBottom: spacing.md,
-  },
-  addedMember: {
+  emojiText: { fontSize: 22 },
+  sectionTop: { marginTop: spacing.lg },
+  suggestion: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 10,
+    gap: spacing.sm,
+    padding: spacing.sm,
+    marginTop: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
+  },
+  addBtn: { alignSelf: 'flex-start', marginVertical: spacing.sm },
+  memberRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  memberMeta: {
-    flex: 1,
+  memberMeta: { flex: 1 },
+  inviteBox: {
+    marginTop: spacing.xl,
+    padding: spacing.lg,
+    backgroundColor: colors.tealTint,
+    borderRadius: radii.md,
+    alignItems: 'center',
+    gap: spacing.xs,
   },
-  memberName: {
-    fontSize: 14,
-  },
-  removeBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: colors.muted,
+  loadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(255,255,255,0.8)',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  inviteBox: {
-    backgroundColor: colors.muted,
-    borderRadius: radii.sm,
-    padding: spacing.md,
-    alignItems: 'center',
-    marginBottom: spacing.xl,
-  },
-  inviteLabel: {
-    marginBottom: spacing.sm,
-  },
-  inviteCode: {
-    letterSpacing: 4,
-    marginBottom: spacing.sm,
   },
 });

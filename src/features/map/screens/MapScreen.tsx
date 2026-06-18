@@ -5,16 +5,19 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line } from 'react-native-svg';
 
+import { useAppDataSync } from '@/core/hooks/useAppDataSync';
+import { useRealtimeSync } from '@/core/hooks/useRealtimeSync';
 import { useConnectivity } from '@/core/hooks/useConnectivity';
 import { useDeviceLocation } from '@/core/hooks/useDeviceLocation';
+import { useLocationSync } from '@/core/hooks/useLocationSync';
 import { usePermissionStore } from '@/core/permissions/permissionStore';
 import { colors, radii, shadows, spacing } from '@/core/theme';
 import type { GroupMember } from '@/core/types/member';
 import { EchoLocMapView } from '@/features/map/components/EchoLocMapView';
-import { MOCK_MEMBERS } from '@/features/map/data/mockData';
 import { MapBottomSheet } from '@/features/map/components/MapBottomSheet';
 import { MemberPeekSheet } from '@/features/map/components/MemberPeekSheet';
 import { SharingChip } from '@/features/map/components/SharingChip';
+import { useGroupsListStore } from '@/features/groups/store/groupsListStore';
 import { useSharingStore } from '@/features/sharing/store/sharingStore';
 import type { RootStackParamList } from '@/navigation/types';
 import { ActiveSessionBanner } from '@/shared/components/feedback/ActiveSessionBanner';
@@ -31,6 +34,12 @@ export function MapScreen() {
   const { coords, error: locationError } = useDeviceLocation();
   const permissionStatus = usePermissionStore((s) => s.status);
 
+  const selectedGroupId = useGroupsListStore((s) => s.selectedGroupId);
+  const membersByGroup = useGroupsListStore((s) => s.membersByGroup);
+  const mapMembers = selectedGroupId
+    ? (membersByGroup[selectedGroupId] ?? [])
+    : [];
+
   const isSharing = useSharingStore((s) => s.isSharing);
   const showExpiryWarning = useSharingStore((s) => s.showExpiryWarning);
   const minutesRemaining = useSharingStore((s) => s.minutesRemaining);
@@ -39,6 +48,10 @@ export function MapScreen() {
 
   const [peekMember, setPeekMember] = useState<GroupMember | null>(null);
   const wasSharingRef = useRef(isSharing);
+
+  useAppDataSync();
+  useRealtimeSync();
+  useLocationSync(coords);
 
   useEffect(() => {
     const interval = setInterval(() => tickTimer(), 1000);
@@ -68,7 +81,7 @@ export function MapScreen() {
   return (
     <View style={styles.container}>
       <EchoLocMapView
-        members={MOCK_MEMBERS}
+        members={mapMembers}
         userCoords={userCoords}
         onMemberPress={setPeekMember}
       />
@@ -79,134 +92,66 @@ export function MapScreen() {
             Profile
           </Text>
         </Pressable>
-        <Pressable onPress={() => navigation.navigate('IncomingInvite', {})}>
-          <Text variant="caption" color="teal">
-            Invites
-          </Text>
-        </Pressable>
       </View>
 
-      <ActiveSessionBanner
-        onPress={() => navigation.navigate('SharingControls')}
-      />
-
-      {degradedType ? (
-        <View style={[styles.degraded, { top: insets.top + 100 }]}>
-          <DegradedStateBanner type={degradedType} />
-        </View>
+      {degradedType ? <DegradedStateBanner type={degradedType} /> : null}
+      {isSharing ? <SharingChip /> : null}
+      {isSharing ? <ActiveSessionBanner /> : null}
+      {showExpiryWarning ? (
+        <ExpiryWarningBanner
+          visible
+          minutesLeft={minutesRemaining}
+          onExtend={() => navigation.navigate('SharingControls')}
+          onDismiss={dismissExpiryWarning}
+        />
       ) : null}
 
-      <SharingChip />
+      <MapBottomSheet onMemberPress={setPeekMember} />
 
-      <ExpiryWarningBanner
-        visible={showExpiryWarning && isSharing}
-        minutesLeft={minutesRemaining}
-        onExtend={() => navigation.navigate('SharingControls')}
-        onDismiss={dismissExpiryWarning}
+      <MemberPeekSheet
+        member={peekMember}
+        onClose={() => setPeekMember(null)}
       />
 
-      <View style={styles.controls}>
-        <Pressable
-          style={[styles.ctrlBtn, shadows.card]}
-          onPress={() => navigation.navigate('CreateGroup')}
-        >
-          <Text variant="subtitle" color="teal">
-            +
-          </Text>
-        </Pressable>
-        <Pressable style={[styles.ctrlBtn, shadows.card]}>
-          <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
-            <Line x1="12" y1="2" x2="12" y2="6" stroke={colors.teal} strokeWidth={2} strokeLinecap="round" />
-            <Line x1="12" y1="18" x2="12" y2="22" stroke={colors.teal} strokeWidth={2} strokeLinecap="round" />
-            <Line x1="2" y1="12" x2="6" y2="12" stroke={colors.teal} strokeWidth={2} strokeLinecap="round" />
-            <Line x1="18" y1="12" x2="22" y2="12" stroke={colors.teal} strokeWidth={2} strokeLinecap="round" />
-            <Circle cx="12" cy="12" r="4" stroke={colors.teal} strokeWidth={2} />
-          </Svg>
-        </Pressable>
-      </View>
-
-      {isSharing ? (
-        <Pressable
-          style={[styles.stopFab, shadows.fab]}
-          onPress={() => navigation.navigate('SharingControls')}
-        >
-          <Text variant="bodyMedium" style={styles.stopLabel}>
-            Stop Sharing
-          </Text>
-        </Pressable>
-      ) : (
-        <Pressable
-          style={[styles.startFab, shadows.fab]}
-          onPress={() => navigation.navigate('SharingControls')}
-        >
-          <Text variant="bodyMedium" style={styles.stopLabel}>
-            Start Sharing
-          </Text>
-        </Pressable>
-      )}
-
-      <MapBottomSheet onMemberPress={setPeekMember} />
-      <MemberPeekSheet member={peekMember} onClose={() => setPeekMember(null)} />
+      <Pressable
+        style={[styles.fab, shadows.fab, { bottom: insets.bottom + 120 }]}
+        onPress={() => navigation.navigate('SharingControls')}
+      >
+        <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+          <Circle cx="12" cy="12" r="3" fill={colors.teal} />
+          <Line x1="12" y1="2" x2="12" y2="6" stroke={colors.teal} strokeWidth={2} />
+          <Line x1="12" y1="18" x2="12" y2="22" stroke={colors.teal} strokeWidth={2} />
+          <Line x1="2" y1="12" x2="6" y2="12" stroke={colors.teal} strokeWidth={2} />
+          <Line x1="18" y1="12" x2="22" y2="12" stroke={colors.teal} strokeWidth={2} />
+        </Svg>
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.mapBg },
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
   statusBar: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    zIndex: 10,
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'flex-end',
     paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.sm,
-  },
-  degraded: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    zIndex: 12,
-  },
-  controls: {
-    position: 'absolute',
-    right: 16,
-    top: 120,
-    gap: 10,
     zIndex: 10,
   },
-  ctrlBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
+  fab: {
+    position: 'absolute',
+    right: spacing.lg,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stopFab: {
-    position: 'absolute',
-    bottom: 290,
-    alignSelf: 'center',
-    zIndex: 11,
-    height: 48,
-    paddingHorizontal: 24,
-    backgroundColor: colors.danger,
-    borderRadius: radii.pill,
-    justifyContent: 'center',
-  },
-  startFab: {
-    position: 'absolute',
-    bottom: 290,
-    alignSelf: 'center',
-    zIndex: 11,
-    height: 48,
-    paddingHorizontal: 24,
-    backgroundColor: colors.teal,
-    borderRadius: radii.pill,
-    justifyContent: 'center',
-  },
-  stopLabel: { fontWeight: '600', color: '#fff' },
 });

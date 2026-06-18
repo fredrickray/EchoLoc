@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -9,9 +10,14 @@ import {
 } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { getErrorMessage } from '@/core/api/getErrorMessage';
+import { authApi } from '@/core/api/endpoints/auth.api';
 import { colors, spacing } from '@/core/theme';
+import { useSessionStore } from '@/core/session/sessionStore';
+import { useProfileStore } from '@/features/profile/store/profileStore';
 import type { RootStackParamList } from '@/navigation/types';
 import { LogoIcon } from '@/shared/components/brand/LogoIcon';
+import { OAuthButtons } from '@/features/auth/components/OAuthButtons';
 import { Button } from '@/shared/components/ui/Button';
 import { Text } from '@/shared/components/ui/Text';
 import { TextField } from '@/shared/components/ui/TextField';
@@ -20,16 +26,29 @@ import { SafeScreen } from '@/shared/layouts/SafeScreen';
 type Props = NativeStackScreenProps<RootStackParamList, 'SignIn'>;
 
 export function SignInScreen({ navigation }: Props) {
-  const [email, setEmail] = useState('alex@example.com');
-  const [password, setPassword] = useState('password');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const setAuth = useSessionStore((s) => s.setAuth);
+  const loadFromUser = useProfileStore((s) => s.loadFromUser);
 
-  const handleSignIn = () => {
+  const handleSignIn = async () => {
+    if (!email.trim() || !password) return;
+
     setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      const response = await authApi.login({
+        email: email.trim(),
+        password,
+      });
+      await setAuth(response.accessToken, response.refreshToken, response.user);
+      loadFromUser(response.user);
       navigation.replace('Permission');
-    }, 600);
+    } catch (error) {
+      Alert.alert('Sign in failed', getErrorMessage(error));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -67,14 +86,14 @@ export function SignInScreen({ navigation }: Props) {
             secureTextEntry
           />
 
-        <Pressable
-          style={styles.forgot}
-          onPress={() => navigation.navigate('ForgotPassword')}
-        >
-          <Text variant="bodyMedium" color="teal">
-            Forgot password?
-          </Text>
-        </Pressable>
+          <Pressable
+            style={styles.forgot}
+            onPress={() => navigation.navigate('ForgotPassword')}
+          >
+            <Text variant="bodyMedium" color="teal">
+              Forgot password?
+            </Text>
+          </Pressable>
 
           <Button label="Sign in" onPress={handleSignIn} loading={loading} />
 
@@ -86,17 +105,7 @@ export function SignInScreen({ navigation }: Props) {
             <View style={styles.dividerLine} />
           </View>
 
-          <Button
-            label="Continue with Google"
-            variant="social"
-            onPress={handleSignIn}
-            style={styles.social}
-          />
-          <Button
-            label="Continue with Apple"
-            variant="social"
-            onPress={handleSignIn}
-          />
+          <OAuthButtons onSuccess={() => navigation.replace('Permission')} />
         </ScrollView>
 
         <Pressable
@@ -156,9 +165,6 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 1,
     backgroundColor: colors.border,
-  },
-  social: {
-    marginBottom: spacing.sm,
   },
   footer: {
     paddingTop: spacing.md,

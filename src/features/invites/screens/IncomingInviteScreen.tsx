@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
+import { getErrorMessage } from '@/core/api/getErrorMessage';
 import { colors, spacing } from '@/core/theme';
 import { useGroupsListStore } from '@/features/groups/store/groupsListStore';
 import { useInviteStore } from '@/features/invites/store/inviteStore';
@@ -13,10 +15,21 @@ import { SafeScreen } from '@/shared/layouts/SafeScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'IncomingInvite'>;
 
-export function IncomingInviteScreen({ navigation }: Props) {
+export function IncomingInviteScreen({ navigation, route }: Props) {
   const invite = useInviteStore((s) => s.pendingInvite);
-  const setPendingInvite = useInviteStore((s) => s.setPendingInvite);
-  const joinByCode = useGroupsListStore((s) => s.joinByCode);
+  const acceptInvite = useInviteStore((s) => s.acceptInvite);
+  const declineInvite = useInviteStore((s) => s.declineInvite);
+  const loadInvite = useInviteStore((s) => s.loadInvite);
+  const addGroup = useGroupsListStore((s) => s.addGroup);
+  const [loading, setLoading] = useState(false);
+
+  const inviteId = route.params?.inviteId;
+
+  useEffect(() => {
+    if (inviteId) {
+      void loadInvite(inviteId);
+    }
+  }, [inviteId, loadInvite]);
 
   if (!invite) {
     return (
@@ -27,13 +40,25 @@ export function IncomingInviteScreen({ navigation }: Props) {
     );
   }
 
-  const accept = () => {
-    const group = joinByCode('ECH-4829');
-    setPendingInvite(null);
-    if (group) {
+  const accept = async () => {
+    setLoading(true);
+    try {
+      const group = await acceptInvite(invite.id);
+      addGroup(group);
       navigation.replace('GroupDetail', { groupId: group.id });
-    } else {
-      navigation.replace('Map');
+    } catch (error) {
+      Alert.alert('Could not accept invite', getErrorMessage(error));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const decline = async () => {
+    try {
+      await declineInvite(invite.id);
+      navigation.goBack();
+    } catch (error) {
+      Alert.alert('Could not decline invite', getErrorMessage(error));
     }
   };
 
@@ -57,15 +82,8 @@ export function IncomingInviteScreen({ navigation }: Props) {
             <Text variant="bodyMedium">{invite.groupName}</Text>
           </Text>
         </Card>
-        <Button label="Accept invite" onPress={accept} />
-        <Button
-          label="Decline"
-          variant="ghost"
-          onPress={() => {
-            setPendingInvite(null);
-            navigation.goBack();
-          }}
-        />
+        <Button label="Accept invite" onPress={accept} loading={loading} />
+        <Button label="Decline" variant="ghost" onPress={decline} />
       </View>
     </SafeScreen>
   );
