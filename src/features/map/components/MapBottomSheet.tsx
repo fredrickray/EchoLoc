@@ -24,14 +24,11 @@ type Props = {
 
 /** Collapsed ~32%, mid ~55%, expanded ~88% */
 const SNAP_COLLAPSED = 0;
-const SNAP_MID = 1;
-const SNAP_EXPANDED = 2;
 
 export function MapBottomSheet({ onMemberPress }: Props) {
   const navigation = useNavigation<Nav>();
   const sheetRef = useRef<BottomSheet>(null);
   const [activeTab, setActiveTab] = useState<Tab>('group');
-  const [sheetIndex, setSheetIndex] = useState(SNAP_COLLAPSED);
 
   const groups = useGroupsListStore((s) => s.groups);
   const activityFeed = useGroupsListStore((s) => s.activityFeed);
@@ -132,29 +129,23 @@ export function MapBottomSheet({ onMemberPress }: Props) {
     unreadByGroup,
   ]);
 
-  const sheetStateLabel =
-    sheetIndex === SNAP_EXPANDED
-      ? 'Expanded'
-      : sheetIndex === SNAP_MID
-        ? 'Mid'
-        : 'Collapsed';
-
   return (
     <BottomSheet
       ref={sheetRef}
       index={SNAP_COLLAPSED}
       snapPoints={snapPoints}
-      onChange={setSheetIndex}
       backgroundStyle={styles.sheet}
       handleIndicatorStyle={styles.handle}
       style={shadows.sheet}
     >
       <View style={styles.sheetHeader}>
-        <Text variant="caption" color="muted">
-          Sheet: {sheetStateLabel} · drag to expand
-        </Text>
+        <Pressable onPress={() => navigation.navigate('CreateGroup')}>
+          <Text variant="caption" color="teal" style={styles.headerLink}>
+            Create group
+          </Text>
+        </Pressable>
         <Pressable onPress={() => navigation.navigate('JoinGroup')}>
-          <Text variant="caption" color="teal" style={styles.joinLink}>
+          <Text variant="caption" color="teal" style={styles.headerLink}>
             Join with code
           </Text>
         </Pressable>
@@ -203,7 +194,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xs,
   },
-  joinLink: { fontWeight: '600' },
+  headerLink: { fontWeight: '600' },
   tabs: {
     flexDirection: 'row',
     borderBottomWidth: 1,
