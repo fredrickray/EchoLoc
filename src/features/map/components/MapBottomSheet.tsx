@@ -5,6 +5,8 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { colors, radii, shadows, spacing } from '@/core/theme';
+import { UnreadBadge } from '@/features/chat/components/UnreadBadge';
+import { useChatStore } from '@/features/chat/store/chatStore';
 import { useGroupsListStore } from '@/features/groups/store/groupsListStore';
 import { MemberRow } from '@/features/map/components/MemberRow';
 import type { RootStackParamList } from '@/navigation/types';
@@ -35,6 +37,7 @@ export function MapBottomSheet({ onMemberPress }: Props) {
   const activityFeed = useGroupsListStore((s) => s.activityFeed);
   const selectedGroupId = useGroupsListStore((s) => s.selectedGroupId);
   const membersByGroup = useGroupsListStore((s) => s.membersByGroup);
+  const unreadByGroup = useChatStore((s) => s.unreadByGroup);
 
   const snapPoints = useMemo(() => ['32%', '55%', '88%'], []);
   const groupMembers = selectedGroupId
@@ -56,22 +59,28 @@ export function MapBottomSheet({ onMemberPress }: Props) {
         );
       }
       return groups.map((g) => (
-        <Pressable
-          key={g.id}
-          style={styles.groupRow}
-          onPress={() => navigation.navigate('GroupDetail', { groupId: g.id })}
-        >
-          <Text style={styles.groupEmoji}>{g.emoji}</Text>
-          <View style={styles.groupMeta}>
-            <Text variant="bodyMedium">{g.name}</Text>
-            <Text variant="caption" color="muted">
-              {g.memberCount} members · {g.activeCount} live
-            </Text>
-          </View>
-          <Text variant="caption" color="muted">
-            ›
-          </Text>
-        </Pressable>
+        <View key={g.id} style={styles.groupRow}>
+          <Pressable
+            style={styles.groupRowMain}
+            onPress={() => navigation.navigate('GroupDetail', { groupId: g.id })}
+          >
+            <Text style={styles.groupEmoji}>{g.emoji}</Text>
+            <View style={styles.groupMeta}>
+              <Text variant="bodyMedium">{g.name}</Text>
+              <Text variant="caption" color="muted">
+                {g.memberCount} members · {g.activeCount} live
+              </Text>
+            </View>
+          </Pressable>
+          <Pressable
+            style={styles.chatButton}
+            onPress={() => navigation.navigate('GroupChat', { groupId: g.id })}
+            hitSlop={8}
+          >
+            <Text style={styles.chatIcon}>💬</Text>
+            <UnreadBadge count={unreadByGroup[g.id] ?? 0} />
+          </Pressable>
+        </View>
       ));
     }
 
@@ -120,6 +129,7 @@ export function MapBottomSheet({ onMemberPress }: Props) {
     groupMembers,
     navigation,
     onMemberPress,
+    unreadByGroup,
   ]);
 
   const sheetStateLabel =
@@ -218,11 +228,24 @@ const styles = StyleSheet.create({
   groupRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
+  groupRowMain: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+  },
+  chatButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 12,
+    paddingLeft: 12,
+  },
+  chatIcon: { fontSize: 20 },
   groupEmoji: { fontSize: 28 },
   groupMeta: { flex: 1 },
   activityRow: {

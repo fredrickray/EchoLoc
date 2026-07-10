@@ -162,7 +162,15 @@ export function GroupDetailScreen({ navigation, route }: Props) {
           ))}
         </Card>
 
-        <Button label="Share invite code" onPress={handleShareInvite} />
+        <Button
+          label="Open group chat"
+          onPress={() => navigation.navigate('GroupChat', { groupId })}
+        />
+        <Button
+          label="Share invite code"
+          variant="secondary"
+          onPress={handleShareInvite}
+        />
         <Button label="Leave group" variant="secondary" onPress={handleLeave} />
         <Button label="Delete group" variant="danger" onPress={handleDelete} />
       </ScrollView>

@@ -6,6 +6,7 @@ import { SignInScreen } from '@/features/auth/screens/SignInScreen';
 import { SignUpScreen } from '@/features/auth/screens/SignUpScreen';
 import { SignUpVerificationScreen } from '@/features/auth/screens/SignUpVerificationScreen';
 import { ForgotPasswordScreen } from '@/features/auth/screens/ForgotPasswordScreen';
+import { GroupChatScreen } from '@/features/chat/screens/GroupChatScreen';
 import { CreateGroupScreen } from '@/features/groups/screens/CreateGroupScreen';
 import { GroupDetailScreen } from '@/features/groups/screens/GroupDetailScreen';
 import { JoinGroupScreen } from '@/features/groups/screens/JoinGroupScreen';
@@ -74,6 +75,11 @@ export function RootNavigator() {
         />
         <Stack.Screen name="JoinGroup" component={JoinGroupScreen} />
         <Stack.Screen name="GroupDetail" component={GroupDetailScreen} />
+        <Stack.Screen
+          name="GroupChat"
+          component={GroupChatScreen}
+          options={{ animation: 'slide_from_right' }}
+        />
         <Stack.Screen name="InviteSent" component={InviteSentScreen} />
         <Stack.Screen name="IncomingInvite" component={IncomingInviteScreen} />
         <Stack.Screen name="Profile" component={ProfileScreen} />

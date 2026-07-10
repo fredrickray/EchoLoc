@@ -1,4 +1,4 @@
-import type { SharingSessionDto } from '@/core/api/models';
+import type { ChatMessageDto, SharingSessionDto } from '@/core/api/models';
 
 export type MemberLocationEvent = {
   groupId: string;
@@ -22,8 +22,23 @@ export type SharingStoppedEvent = {
   sessionIds: string[];
 };
 
+export type ChatTypingEvent = {
+  groupId: string;
+  userId: string;
+  isTyping: boolean;
+};
+
+export type ChatReadEvent = {
+  groupId: string;
+  userId: string;
+  lastReadAt: string;
+};
+
 export type RealtimeHandlers = {
   memberLocation?: (event: MemberLocationEvent) => void;
   sharingStarted?: (event: SharingStartedEvent) => void;
   sharingStopped?: (event: SharingStoppedEvent) => void;
+  chatMessage?: (event: ChatMessageDto) => void;
+  chatTyping?: (event: ChatTypingEvent) => void;
+  chatRead?: (event: ChatReadEvent) => void;
 };

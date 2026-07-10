@@ -1,7 +1,10 @@
 import { io, type Socket } from 'socket.io-client';
 
+import type { ChatMessageDto } from '@/core/api/models';
 import { env } from '@/core/config/env';
 import type {
+  ChatReadEvent,
+  ChatTypingEvent,
   MemberLocationEvent,
   RealtimeHandlers,
   SharingStartedEvent,
@@ -56,6 +59,18 @@ class RealtimeClient {
     this.socket.on('sharingStopped', (event: SharingStoppedEvent) => {
       this.handlers.sharingStopped?.(event);
     });
+
+    this.socket.on('chatMessage', (event: ChatMessageDto) => {
+      this.handlers.chatMessage?.(event);
+    });
+
+    this.socket.on('chatTyping', (event: ChatTypingEvent) => {
+      this.handlers.chatTyping?.(event);
+    });
+
+    this.socket.on('chatRead', (event: ChatReadEvent) => {
+      this.handlers.chatRead?.(event);
+    });
   }
 
   updateToken(accessToken: string): void {
@@ -91,6 +106,14 @@ class RealtimeClient {
     if (this.socket?.connected) {
       this.socket.emit('leaveGroup', { groupId });
     }
+  }
+
+  sendTyping(groupId: string, isTyping: boolean): void {
+    this.socket?.emit('typing', { groupId, isTyping });
+  }
+
+  markRead(groupId: string): void {
+    this.socket?.emit('markRead', { groupId });
   }
 }
 

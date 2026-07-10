@@ -11,9 +11,15 @@ import { useConnectivity } from '@/core/hooks/useConnectivity';
 import { useDeviceLocation } from '@/core/hooks/useDeviceLocation';
 import { useLocationSync } from '@/core/hooks/useLocationSync';
 import { usePermissionStore } from '@/core/permissions/permissionStore';
+import { useSessionStore } from '@/core/session/sessionStore';
 import { colors, radii, shadows, spacing } from '@/core/theme';
 import type { GroupMember } from '@/core/types/member';
-import { EchoLocMapView } from '@/features/map/components/EchoLocMapView';
+import {
+  EchoLocMapView,
+  type EchoLocMapHandle,
+  type MapSelf,
+} from '@/features/map/components/EchoLocMapView';
+import { useProfileStore } from '@/features/profile/store/profileStore';
 import { MapBottomSheet } from '@/features/map/components/MapBottomSheet';
 import { MemberPeekSheet } from '@/features/map/components/MemberPeekSheet';
 import { SharingChip } from '@/features/map/components/SharingChip';
@@ -40,6 +46,9 @@ export function MapScreen() {
     ? (membersByGroup[selectedGroupId] ?? [])
     : [];
 
+  const user = useSessionStore((s) => s.user);
+  const profileName = useProfileStore((s) => s.name);
+
   const isSharing = useSharingStore((s) => s.isSharing);
   const showExpiryWarning = useSharingStore((s) => s.showExpiryWarning);
   const minutesRemaining = useSharingStore((s) => s.minutesRemaining);
@@ -48,6 +57,7 @@ export function MapScreen() {
 
   const [peekMember, setPeekMember] = useState<GroupMember | null>(null);
   const wasSharingRef = useRef(isSharing);
+  const mapHandleRef = useRef<EchoLocMapHandle>(null);
 
   useAppDataSync();
   useRealtimeSync();
@@ -69,6 +79,13 @@ export function MapScreen() {
     ? { latitude: coords.latitude, longitude: coords.longitude }
     : null;
 
+  const self: MapSelf = {
+    name: profileName || user?.name || 'You',
+    avatarUrl: user?.avatarUrl ?? null,
+  };
+
+  const isLocating = !userCoords && !locationError;
+
   const degradedType =
     !isConnected
       ? 'offline'
@@ -81,8 +98,11 @@ export function MapScreen() {
   return (
     <View style={styles.container}>
       <EchoLocMapView
+        ref={mapHandleRef}
         members={mapMembers}
         userCoords={userCoords}
+        self={self}
+        pending={isLocating}
         onMemberPress={setPeekMember}
       />
 
@@ -112,6 +132,21 @@ export function MapScreen() {
         member={peekMember}
         onClose={() => setPeekMember(null)}
       />
+
+      <Pressable
+        style={[styles.fab, shadows.fab, { bottom: insets.bottom + 184 }]}
+        onPress={() => mapHandleRef.current?.recenter()}
+        hitSlop={8}
+      >
+        <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
+          <Circle cx="12" cy="12" r="3.5" fill={colors.teal} />
+          <Circle cx="12" cy="12" r="7" stroke={colors.teal} strokeWidth={2} />
+          <Line x1="12" y1="1" x2="12" y2="4" stroke={colors.teal} strokeWidth={2} />
+          <Line x1="12" y1="20" x2="12" y2="23" stroke={colors.teal} strokeWidth={2} />
+          <Line x1="1" y1="12" x2="4" y2="12" stroke={colors.teal} strokeWidth={2} />
+          <Line x1="20" y1="12" x2="23" y2="12" stroke={colors.teal} strokeWidth={2} />
+        </Svg>
+      </Pressable>
 
       <Pressable
         style={[styles.fab, shadows.fab, { bottom: insets.bottom + 120 }]}

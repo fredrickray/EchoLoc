@@ -8,6 +8,7 @@ export type UserDto = {
   initials: string;
   avatarBg: string;
   avatarColor: string;
+  avatarUrl?: string | null;
   emailVerified: boolean;
   createdAt: string;
 };
@@ -39,6 +40,7 @@ export type GroupMemberDto = {
   initials: string;
   avatarBg: string;
   avatarColor: string;
+  avatarUrl?: string | null;
   status: 'active' | 'inactive';
   locationLabel?: string;
   lastSeen?: string;
@@ -81,4 +83,49 @@ export type MemberLocationDto = {
   longitude: number;
   locationLabel?: string;
   updatedAt: string;
+};
+
+export type ChatMessageType = 'text' | 'location' | 'system';
+
+export type ChatMessageSenderDto = {
+  id: string;
+  name: string;
+  handle: string;
+  initials: string;
+  avatarBg: string;
+  avatarColor: string;
+};
+
+export type ChatMessageDto = {
+  id: string;
+  groupId: string;
+  type: ChatMessageType;
+  body: string;
+  latitude?: number;
+  longitude?: number;
+  locationLabel?: string;
+  createdAt: string;
+  sender: ChatMessageSenderDto | null;
+};
+
+export type ChatReadStateDto = {
+  userId: string;
+  lastReadAt: string | null;
+};
+
+export type ChatHistoryDto = {
+  messages: ChatMessageDto[];
+  readState: ChatReadStateDto[];
+  nextCursor: string | null;
+};
+
+export type ChatUnreadCountDto = {
+  groupId: string;
+  unread: number;
+};
+
+export type ChatReadReceiptDto = {
+  groupId: string;
+  userId: string;
+  lastReadAt: string;
 };

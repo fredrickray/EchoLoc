@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
+import { authApi } from '@/core/api/endpoints/auth.api';
+import { AppError } from '@/core/errors/AppError';
 import { colors, radii, spacing } from '@/core/theme';
 import { useSessionStore } from '@/core/session/sessionStore';
 import type { RootStackParamList } from '@/navigation/types';
@@ -10,19 +12,55 @@ import { Text } from '@/shared/components/ui/Text';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Splash'>;
 
+const SESSION_CHECK_TIMEOUT_MS = 6000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new AppError('Session check timed out', { code: 'NETWORK' })), ms),
+    ),
+  ]);
+}
+
 export function SplashScreen({ navigation }: Props) {
   const accessToken = useSessionStore((s) => s.accessToken);
+  const setUser = useSessionStore((s) => s.setUser);
+  const clearSession = useSessionStore((s) => s.clearSession);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      if (accessToken) {
-        navigation.replace('Map');
+    let cancelled = false;
+
+    const decideRoute = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      if (cancelled) return;
+
+      if (!accessToken) {
+        navigation.replace('Onboarding');
         return;
       }
-      navigation.replace('Onboarding');
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, [navigation, accessToken]);
+
+      try {
+        const user = await withTimeout(authApi.me(), SESSION_CHECK_TIMEOUT_MS);
+        if (cancelled) return;
+        setUser(user);
+        navigation.replace('Map');
+      } catch (error) {
+        if (cancelled) return;
+        if (error instanceof AppError && error.code === 'UNAUTHORIZED') {
+          await clearSession();
+          navigation.replace('Onboarding');
+          return;
+        }
+        navigation.replace('Map');
+      }
+    };
+
+    void decideRoute();
+    return () => {
+      cancelled = true;
+    };
+  }, [navigation, accessToken, setUser, clearSession]);
 
   return (
     <View style={styles.container}>

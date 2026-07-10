@@ -37,9 +37,20 @@ export function SharingControlsScreen({ navigation }: Props) {
   const tickTimer = useSharingStore((s) => s.tickTimer);
 
   const fetchMembers = useGroupsListStore((s) => s.fetchMembers);
+  const groups = useGroupsListStore((s) => s.groups);
+  const selectedGroupId = useGroupsListStore((s) => s.selectedGroupId);
   const members = useGroupStore((s) => s.visibilityMembers);
   const setVisibilityMembers = useGroupStore((s) => s.setVisibilityMembers);
   const toggleMemberVisibility = useGroupStore((s) => s.toggleMemberVisibility);
+
+  // When already sharing, the target group comes from the active session;
+  // otherwise fall back to the currently selected group so a fresh session can
+  // actually be started.
+  const targetGroupId = isSharing ? groupId : (groupId ?? selectedGroupId);
+  const targetGroup = groups.find((g) => g.id === targetGroupId);
+  const targetGroupName = isSharing
+    ? groupName
+    : (targetGroup?.name ?? groupName);
 
   useEffect(() => {
     const interval = setInterval(() => tickTimer(), 1000);
@@ -47,11 +58,11 @@ export function SharingControlsScreen({ navigation }: Props) {
   }, [tickTimer]);
 
   useEffect(() => {
-    if (!groupId) return;
-    void fetchMembers(groupId).then((loaded) => {
+    if (!targetGroupId) return;
+    void fetchMembers(targetGroupId).then((loaded) => {
       setVisibilityMembers(loaded);
     });
-  }, [groupId, fetchMembers, setVisibilityMembers]);
+  }, [targetGroupId, fetchMembers, setVisibilityMembers]);
 
   const handleStop = async () => {
     try {
@@ -64,8 +75,15 @@ export function SharingControlsScreen({ navigation }: Props) {
 
   const handleDone = async () => {
     try {
-      if (!isSharing && groupId) {
-        await startSharing(groupId, groupName, durationId);
+      if (!isSharing) {
+        if (!targetGroupId) {
+          Alert.alert(
+            'Select a group',
+            'Choose a group to share your location with first.',
+          );
+          return;
+        }
+        await startSharing(targetGroupId, targetGroupName, durationId);
       }
       navigation.navigate('Map');
     } catch (error) {
@@ -115,7 +133,11 @@ export function SharingControlsScreen({ navigation }: Props) {
           <View style={styles.liveRow}>
             <View style={styles.liveDot} />
             <Text variant="label" color="secondary">
-              {isSharing ? `Sharing live with ${groupName}` : 'Sharing is paused'}
+              {isSharing
+                ? `Sharing live with ${groupName}`
+                : targetGroupName
+                  ? `Ready to share with ${targetGroupName}`
+                  : 'Select a group to share'}
             </Text>
           </View>
           <TimerRing

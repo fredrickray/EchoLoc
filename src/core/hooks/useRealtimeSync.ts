@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 
 import { realtimeClient } from '@/core/realtime/realtimeClient';
 import { useSessionStore } from '@/core/session/sessionStore';
+import { useChatStore } from '@/features/chat/store/chatStore';
 import { useGroupsListStore } from '@/features/groups/store/groupsListStore';
 import { useSharingStore } from '@/features/sharing/store/sharingStore';
 
@@ -12,6 +13,10 @@ export function useRealtimeSync(): void {
   const fetchMembers = useGroupsListStore((s) => s.fetchMembers);
   const fetchActivity = useGroupsListStore((s) => s.fetchActivity);
   const syncActiveSession = useSharingStore((s) => s.syncActiveSession);
+  const receiveMessage = useChatStore((s) => s.receiveMessage);
+  const applyTyping = useChatStore((s) => s.applyTyping);
+  const applyReadReceipt = useChatStore((s) => s.applyReadReceipt);
+  const fetchUnreadCounts = useChatStore((s) => s.fetchUnreadCounts);
 
   useEffect(() => {
     realtimeClient.setHandlers({
@@ -28,10 +33,26 @@ export function useRealtimeSync(): void {
         void fetchActivity(groupId);
         void syncActiveSession();
       },
+      chatMessage: (message) => receiveMessage(message),
+      chatTyping: (event) => applyTyping(event),
+      chatRead: (event) => applyReadReceipt(event),
     });
 
     return () => realtimeClient.setHandlers({});
-  }, [updateMemberLocation, fetchMembers, fetchActivity, syncActiveSession]);
+  }, [
+    updateMemberLocation,
+    fetchMembers,
+    fetchActivity,
+    syncActiveSession,
+    receiveMessage,
+    applyTyping,
+    applyReadReceipt,
+  ]);
+
+  useEffect(() => {
+    if (!accessToken) return;
+    void fetchUnreadCounts();
+  }, [accessToken, groups, fetchUnreadCounts]);
 
   useEffect(() => {
     if (!accessToken) {

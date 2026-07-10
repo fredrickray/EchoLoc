@@ -13,6 +13,7 @@ export type RootStackParamList = {
   CreateGroup: undefined;
   JoinGroup: undefined;
   GroupDetail: { groupId: string };
+  GroupChat: { groupId: string };
   Profile: undefined;
   DeleteAccount: undefined;
   SessionExpired: undefined;

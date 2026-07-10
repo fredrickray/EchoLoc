@@ -7,6 +7,7 @@ export type GroupMember = {
   initials: string;
   avatarBg: string;
   avatarColor: string;
+  avatarUrl?: string | null;
   status: MemberStatus;
   locationLabel?: string;
   lastSeen?: string;
