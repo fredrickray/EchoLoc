@@ -52,8 +52,8 @@ export const DURATION_OPTIONS = [
   { id: '30m', label: '30m', subtitle: 'Half hour', minutes: 30 },
   { id: '1h', label: '1h', subtitle: 'Standard', minutes: 60 },
   { id: '2h', label: '2h', subtitle: 'Extended', minutes: 120 },
-  { id: '4h', label: '4h', subtitle: 'Half day', minutes: 240 },
-  { id: '8h', label: '8h', subtitle: 'Full day', minutes: 480 },
+  { id: '4h', label: '4h', subtitle: 'Long session', minutes: 240 },
+  { id: '8h', label: '8h', subtitle: 'Max duration', minutes: 480 },
 ] as const;
 
 export type DurationId = (typeof DURATION_OPTIONS)[number]['id'];

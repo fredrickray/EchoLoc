@@ -155,27 +155,36 @@ export function SharingControlsScreen({ navigation }: Props) {
             Extend sharing duration
           </Text>
           <View style={styles.durationGrid}>
-            {DURATION_OPTIONS.map((option) => {
-              const selected = durationId === option.id;
-              return (
-                <Pressable
-                  key={option.id}
-                  onPress={() => handleDuration(option.id)}
-                  style={[styles.durBtn, selected && styles.durBtnSelected]}
-                >
-                  <Text
-                    variant="bodyMedium"
-                    color={selected ? 'teal' : 'secondary'}
-                    style={styles.durLabel}
-                  >
-                    {option.label}
-                  </Text>
-                  <Text variant="caption" color={selected ? 'teal' : 'muted'}>
-                    {option.subtitle}
-                  </Text>
-                </Pressable>
-              );
-            })}
+            {[0, 1].map((row) => (
+              <View key={row} style={styles.durationRow}>
+                {DURATION_OPTIONS.slice(row * 3, row * 3 + 3).map((option) => {
+                  const selected = durationId === option.id;
+                  return (
+                    <Pressable
+                      key={option.id}
+                      onPress={() => handleDuration(option.id)}
+                      style={[styles.durBtn, selected && styles.durBtnSelected]}
+                    >
+                      <Text
+                        variant="bodyMedium"
+                        color={selected ? 'teal' : 'secondary'}
+                        style={styles.durLabel}
+                      >
+                        {option.label}
+                      </Text>
+                      <Text
+                        variant="caption"
+                        color={selected ? 'teal' : 'muted'}
+                        numberOfLines={1}
+                        style={styles.durSubtitle}
+                      >
+                        {option.subtitle}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
           </View>
         </Card>
 
@@ -266,13 +275,17 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   durationGrid: {
+    gap: spacing.sm,
+  },
+  durationRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
+    gap: spacing.sm,
   },
   durBtn: {
-    width: '31%',
-    height: 52,
+    flex: 1,
+    minHeight: 56,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.xs,
     borderRadius: radii.sm,
     borderWidth: 1.5,
     borderColor: colors.border,
@@ -286,6 +299,10 @@ const styles = StyleSheet.create({
   },
   durLabel: {
     fontWeight: '500',
+  },
+  durSubtitle: {
+    textAlign: 'center',
+    marginTop: 2,
   },
   visRow: {
     flexDirection: 'row',
