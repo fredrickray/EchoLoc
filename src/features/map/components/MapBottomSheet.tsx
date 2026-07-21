@@ -12,6 +12,8 @@ import { MemberRow } from '@/features/map/components/MemberRow';
 import type { RootStackParamList } from '@/navigation/types';
 import type { GroupMember } from '@/core/types/member';
 import { EmptyState } from '@/shared/components/feedback/EmptyState';
+import { ChatBubbleIcon } from '@/shared/components/icons/ChatBubbleIcon';
+import { Emoji } from '@/shared/components/ui/Emoji';
 import { Text } from '@/shared/components/ui/Text';
 
 type Tab = 'group' | 'groups' | 'activity';
@@ -75,7 +77,7 @@ export function MapBottomSheet({ onMemberPress }: Props) {
               navigation.navigate('GroupDetail', { groupId: g.id })
             }
           >
-            <Text style={styles.groupEmoji}>{g.emoji}</Text>
+            <Emoji style={styles.groupEmoji}>{g.emoji}</Emoji>
             <View style={styles.groupMeta}>
               <Text variant="bodyMedium">{g.name}</Text>
               <Text variant="caption" color="muted">
@@ -88,7 +90,7 @@ export function MapBottomSheet({ onMemberPress }: Props) {
             onPress={() => navigation.navigate('GroupChat', { groupId: g.id })}
             hitSlop={8}
           >
-            <Text style={styles.chatIcon}>💬</Text>
+            <ChatBubbleIcon size={20} />
             <UnreadBadge count={unreadByGroup[g.id] ?? 0} />
           </Pressable>
         </View>
@@ -265,7 +267,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingLeft: 12,
   },
-  chatIcon: { fontSize: 20 },
   groupEmoji: { fontSize: 28 },
   groupMeta: { flex: 1 },
   activityRow: {

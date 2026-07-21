@@ -4,6 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { openAppSettings } from '@/core/utils/openSettings';
 import { colors, spacing } from '@/core/theme';
 import type { RootStackParamList } from '@/navigation/types';
+import { LocationPinIcon } from '@/shared/components/icons/LocationPinIcon';
 import { Button } from '@/shared/components/ui/Button';
 import { Text } from '@/shared/components/ui/Text';
 import { SafeScreen } from '@/shared/layouts/SafeScreen';
@@ -14,7 +15,7 @@ export function PermissionDeniedScreen({ navigation }: Props) {
   return (
     <SafeScreen style={styles.screen} centered edges={['top', 'bottom']}>
       <View style={styles.content}>
-        <Text style={styles.emoji}>📍</Text>
+        <LocationPinIcon size={48} color={colors.teal} />
         <Text variant="title" style={styles.title}>
           Location access blocked
         </Text>
@@ -47,8 +48,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     paddingBottom: spacing.xxl,
+    gap: spacing.md,
   },
-  emoji: { fontSize: 48, marginBottom: spacing.md },
   title: { textAlign: 'center', marginBottom: spacing.sm },
   sub: { textAlign: 'center', marginBottom: spacing.lg, lineHeight: 24 },
   steps: {

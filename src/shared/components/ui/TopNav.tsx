@@ -1,11 +1,13 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors, spacing } from '@/core/theme';
+import { spacing } from '@/core/theme';
 
+import { Emoji } from './Emoji';
 import { Text } from './Text';
 
 type Props = {
   title: string;
+  titleEmoji?: string;
   leftLabel?: string;
   rightLabel?: string;
   onLeftPress?: () => void;
@@ -15,6 +17,7 @@ type Props = {
 
 export function TopNav({
   title,
+  titleEmoji,
   leftLabel,
   rightLabel,
   onLeftPress,
@@ -30,7 +33,14 @@ export function TopNav({
           </Text>
         ) : null}
       </Pressable>
-      <Text variant="subtitle">{title}</Text>
+      <View style={styles.titleWrap}>
+        {titleEmoji ? (
+          <Emoji style={styles.titleEmoji}>{titleEmoji}</Emoji>
+        ) : null}
+        <Text variant="subtitle" numberOfLines={1}>
+          {title}
+        </Text>
+      </View>
       <Pressable
         onPress={onRightPress}
         disabled={rightDisabled || !onRightPress}
@@ -62,6 +72,16 @@ const styles = StyleSheet.create({
   },
   side: {
     minWidth: 72,
+  },
+  titleWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  titleEmoji: {
+    fontSize: 20,
   },
   right: {
     textAlign: 'right',

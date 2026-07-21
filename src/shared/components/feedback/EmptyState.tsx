@@ -2,6 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { colors, spacing } from '@/core/theme';
 import { Button } from '@/shared/components/ui/Button';
+import { Emoji } from '@/shared/components/ui/Emoji';
 import { Text } from '@/shared/components/ui/Text';
 
 type Props = {
@@ -21,7 +22,7 @@ export function EmptyState({
 }: Props) {
   return (
     <View style={styles.wrap}>
-      <Text style={styles.emoji}>{emoji}</Text>
+      <Emoji style={styles.emoji}>{emoji}</Emoji>
       <Text variant="bodyMedium" style={styles.title}>
         {title}
       </Text>

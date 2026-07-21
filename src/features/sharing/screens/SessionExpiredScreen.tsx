@@ -8,6 +8,7 @@ import { useSharingStore } from '@/features/sharing/store/sharingStore';
 import type { RootStackParamList } from '@/navigation/types';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { Button } from '@/shared/components/ui/Button';
+import { Emoji } from '@/shared/components/ui/Emoji';
 import { Text } from '@/shared/components/ui/Text';
 import { SafeScreen } from '@/shared/layouts/SafeScreen';
 
@@ -36,7 +37,7 @@ export function SessionExpiredScreen({ navigation }: Props) {
   return (
     <SafeScreen style={styles.screen} centered edges={['top', 'bottom']}>
       <View style={styles.content}>
-        <Text style={styles.emoji}>⏱</Text>
+        <Emoji style={styles.emoji}>⏱</Emoji>
         <Text variant="title">Session ended</Text>
         <Text variant="body" color="secondary" style={styles.sub}>
           Your location is no longer visible to {groupName}.

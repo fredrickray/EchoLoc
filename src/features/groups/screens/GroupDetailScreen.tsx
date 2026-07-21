@@ -10,6 +10,7 @@ import type { RootStackParamList } from '@/navigation/types';
 import { Avatar } from '@/shared/components/ui/Avatar';
 import { Button } from '@/shared/components/ui/Button';
 import { Card } from '@/shared/components/ui/Card';
+import { Emoji } from '@/shared/components/ui/Emoji';
 import { Text } from '@/shared/components/ui/Text';
 import { TextField } from '@/shared/components/ui/TextField';
 import { TopNav } from '@/shared/components/ui/TopNav';
@@ -124,7 +125,7 @@ export function GroupDetailScreen({ navigation, route }: Props) {
       />
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>
-          <Text style={styles.emoji}>{emoji}</Text>
+          <Emoji style={styles.emoji}>{emoji}</Emoji>
           <Text variant="section">{name}</Text>
           <Text variant="caption" color="muted">
             {group.memberCount} members · {group.activeCount} sharing now

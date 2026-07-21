@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { colors, radii } from '@/core/theme';
+import { CheckIcon } from '@/shared/components/icons/CheckIcon';
 import { Text } from './Text';
 
 type Props = {
@@ -19,7 +20,7 @@ export function Checkbox({ checked, onToggle, label, hint }: Props) {
       style={styles.row}
     >
       <View style={[styles.box, checked && styles.boxChecked]}>
-        {checked ? <Text style={styles.check}>✓</Text> : null}
+        {checked ? <CheckIcon size={14} color={colors.surface} /> : null}
       </View>
       <View style={styles.text}>
         <Text variant="caption" color="secondary">
@@ -55,11 +56,6 @@ const styles = StyleSheet.create({
   boxChecked: {
     backgroundColor: colors.teal,
     borderColor: colors.teal,
-  },
-  check: {
-    color: colors.surface,
-    fontSize: 14,
-    fontWeight: '700',
   },
   text: {
     flex: 1,

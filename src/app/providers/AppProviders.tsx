@@ -9,6 +9,7 @@ import { ErrorBoundary } from '@/core/errors/ErrorBoundary';
 import { bootstrapAuth } from '@/core/session/bootstrapAuth';
 import { useSessionStore } from '@/core/session/sessionStore';
 import { AppBootstrap } from '@/shared/components/feedback/AppBootstrap';
+import { OfflineBanner } from '@/shared/components/feedback/OfflineBanner';
 
 type Props = {
   children: ReactNode;
@@ -35,6 +36,7 @@ export function AppProviders({ children }: Props) {
           <QueryClientProvider client={queryClient}>
             <StatusBar style="dark" />
             {children}
+            <OfflineBanner />
           </QueryClientProvider>
         </SafeAreaProvider>
       </ErrorBoundary>
